@@ -73,9 +73,15 @@ final class GoogleAuthManager: ObservableObject {
 
         var user = result.user
         let granted = user.grantedScopes ?? []
-        if !granted.contains(Self.driveFullScope) && !granted.contains(Self.driveScope) {
-            let scopeResult = try await user.addScopes([Self.driveScope, Self.driveFullScope], presenting: presenter)
-            user = scopeResult.user
+        if !granted.contains(Self.driveFullScope) {
+            do {
+                let scopeResult = try await user.addScopes([Self.driveFullScope], presenting: presenter)
+                user = scopeResult.user
+            } catch {
+                if !granted.contains(Self.driveScope) {
+                    throw error
+                }
+            }
             let updatedGranted = user.grantedScopes ?? []
             guard updatedGranted.contains(Self.driveFullScope) || updatedGranted.contains(Self.driveScope) else {
                 throw GoogleAuthError.scopeDenied

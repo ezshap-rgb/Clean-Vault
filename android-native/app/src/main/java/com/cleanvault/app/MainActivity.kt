@@ -534,6 +534,12 @@ fun MainScreen(
         }
     }
 
+    var hasFullDriveScope by remember { mutableStateOf(repository.hasFullDriveScope()) }
+    var lastDriveFolderId by remember { mutableStateOf(repository.getGoogleFolderId()) }
+    var lastDriveRemoteCount by remember { mutableStateOf(repository.getLastDriveRemoteCount()) }
+    var pendingDriveConsentIntent by remember { mutableStateOf<Intent?>(null) }
+    var launchDriveConsent: ((Intent) -> Unit)? = null
+
     // Cloud Sync Runner
     fun triggerSync(silent: Boolean = false) {
         val hasCloud = repository.hasCloudConnection()
@@ -557,19 +563,37 @@ fun MainScreen(
                     val result = repository.syncWithCloud()
                     documents = repository.getDocuments()
                     cloudSyncStatus = repository.getCloudSyncStatus()
+                    result.onSuccess { summary ->
+                        hasFullDriveScope = summary.hasFullDriveScope
+                        if (summary.folderId.isNotBlank()) {
+                            lastDriveFolderId = summary.folderId
+                        }
+                        if (summary.remoteCount >= 0) {
+                            lastDriveRemoteCount = summary.remoteCount
+                        }
+                        pendingDriveConsentIntent = summary.pendingConsentIntent
+                    }
                     if (!silent) {
-                        val message = result.fold(
-                            onSuccess = { summary ->
-                                when {
-                                    summary.failed > 0 -> "Sync incomplete. ${summary.failed} files need retry."
-                                    summary.downloaded > 0 || summary.uploaded > 0 ->
-                                        "Synced ${summary.downloaded} new and ${summary.uploaded} uploaded"
-                                    else -> "Clean Filing up to date"
-                                }
-                            },
-                            onFailure = { "Sync failed. Tap Retry in the File Cabinet." }
-                        )
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        val consentIntent = result.getOrNull()?.pendingConsentIntent
+                        if (consentIntent != null) {
+                            Toast.makeText(context, "Grant full Google Drive access to sync Desktop files", Toast.LENGTH_LONG).show()
+                            launchDriveConsent?.invoke(consentIntent)
+                        } else {
+                            val message = result.fold(
+                                onSuccess = { summary ->
+                                    when {
+                                        summary.failed > 0 -> "Sync incomplete. ${summary.failed} files need retry."
+                                        summary.downloaded > 0 || summary.uploaded > 0 ->
+                                            "Synced ${summary.downloaded} new and ${summary.uploaded} uploaded"
+                                        !summary.hasFullDriveScope ->
+                                            "Synced ${summary.remoteCount} Drive files (limited access — grant full access in Settings)"
+                                        else -> "Clean Filing up to date"
+                                    }
+                                },
+                                onFailure = { "Sync failed. Tap Retry in the File Cabinet." }
+                            )
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 } while (syncRequested && repository.hasCloudConnection())
             } finally {
@@ -637,6 +661,19 @@ fun MainScreen(
     // Google Sign-In state & Launcher
     var googleAccountEmail by remember { mutableStateOf(repository.getGoogleEmail()) }
 
+    val driveConsentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            pendingDriveConsentIntent = null
+            Toast.makeText(context, "Google Drive permission updated! Syncing...", Toast.LENGTH_SHORT).show()
+            triggerSync(silent = false)
+        } else {
+            Toast.makeText(context, "Full Google Drive permission was not granted.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    launchDriveConsent = { intent -> driveConsentLauncher.launch(intent) }
+
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -667,12 +704,27 @@ fun MainScreen(
     }
 
     fun disconnectGoogleAccount() {
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestEmail()
+            .requestScopes(
+                Scope("https://www.googleapis.com/auth/drive.file"),
+                Scope("https://www.googleapis.com/auth/drive")
+            )
+            .build()
         val client = GoogleSignIn.getClient(context, gso)
-        client.signOut().addOnCompleteListener {
+        val clearLocalState = {
             repository.setGoogleAccount(null, null)
             googleAccountEmail = ""
+            hasFullDriveScope = false
+            lastDriveFolderId = ""
+            lastDriveRemoteCount = -1
+            pendingDriveConsentIntent = null
             Toast.makeText(context, "Disconnected Google Drive", Toast.LENGTH_SHORT).show()
+        }
+        client.revokeAccess().addOnCompleteListener {
+            client.signOut().addOnCompleteListener {
+                clearLocalState()
+            }
         }
     }
 
@@ -2381,12 +2433,17 @@ fun MainScreen(
                     color = CardWhite,
                     shadowElevation = 6.dp,
                     border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .systemBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 16.dp, vertical = 24.dp)
                 ) {
                     Column(
                         modifier = Modifier
-                            .padding(20.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 56.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         // Header
@@ -2656,6 +2713,71 @@ fun MainScreen(
                                         }
                                     }
 
+                                    // Drive Sync Diagnostics
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = CardWhite,
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            if (hasFullDriveScope) EmeraldGreen.copy(alpha = 0.4f) else RoseRed.copy(alpha = 0.4f)
+                                        ),
+                                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    if (hasFullDriveScope) "✓ Full Drive Access (Desktop + Mobile)" else "⚠️ Limited Access (App Files Only — Desktop files hidden)",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (hasFullDriveScope) EmeraldGreen else RoseRed,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    "v${BuildConfig.VERSION_NAME}",
+                                                    fontSize = 10.sp,
+                                                    color = TextFaint,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                            Text(
+                                                "Folder ID: ${lastDriveFolderId.ifBlank { "Not synced yet" }}",
+                                                fontSize = 10.5.sp,
+                                                color = TextSubtle,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                "Drive files seen: ${if (lastDriveRemoteCount >= 0) lastDriveRemoteCount.toString() else "—"}",
+                                                fontSize = 10.5.sp,
+                                                color = TextSubtle
+                                            )
+                                            if (!hasFullDriveScope) {
+                                                Button(
+                                                    onClick = {
+                                                        val intent = pendingDriveConsentIntent
+                                                        if (intent != null) {
+                                                            driveConsentLauncher.launch(intent)
+                                                        } else {
+                                                            startGoogleSignIn()
+                                                        }
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = PurpleDark),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier.fillMaxWidth().height(34.dp)
+                                                ) {
+                                                    Text("Grant Full Drive Access", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     // Direct Partner Sharing Section (Silent Background Sharing)
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
@@ -2837,6 +2959,8 @@ fun MainScreen(
                                 }
                             }
                         }
+
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
             }

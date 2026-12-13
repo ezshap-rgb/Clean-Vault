@@ -2,7 +2,9 @@ package com.cleanvault.app.data
 
 import android.accounts.Account
 import android.content.Context
+import android.content.Intent
 import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.UserRecoverableAuthException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -17,6 +19,13 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
+data class DriveTokenResult(
+    val token: String?,
+    val hasFullDriveScope: Boolean = false,
+    val recoveryIntent: Intent? = null,
+    val errorMessage: String? = null
+)
+
 class GoogleDriveService(private val context: Context) {
 
     private val httpClient = OkHttpClient.Builder()
@@ -28,17 +37,41 @@ class GoogleDriveService(private val context: Context) {
     private val DRIVE_FULL_SCOPE = "oauth2:https://www.googleapis.com/auth/drive"
     private val DRIVE_FILE_SCOPE = "oauth2:https://www.googleapis.com/auth/drive.file"
 
-    suspend fun getAccessToken(account: Account): String? = withContext(Dispatchers.IO) {
+    suspend fun getAccessTokenWithDetails(account: Account): DriveTokenResult = withContext(Dispatchers.IO) {
         try {
-            GoogleAuthUtil.getToken(context, account, DRIVE_FULL_SCOPE)
-        } catch (_: Exception) {
-            try {
+            val fullToken = GoogleAuthUtil.getToken(context, account, DRIVE_FULL_SCOPE)
+            return@withContext DriveTokenResult(
+                token = fullToken,
+                hasFullDriveScope = true
+            )
+        } catch (e: UserRecoverableAuthException) {
+            val recovery = e.intent
+            val fallbackToken = try {
                 GoogleAuthUtil.getToken(context, account, DRIVE_FILE_SCOPE)
             } catch (_: Exception) {
                 null
             }
+            return@withContext DriveTokenResult(
+                token = fallbackToken,
+                hasFullDriveScope = false,
+                recoveryIntent = recovery,
+                errorMessage = e.message
+            )
+        } catch (e: Exception) {
+            val fallbackToken = try {
+                GoogleAuthUtil.getToken(context, account, DRIVE_FILE_SCOPE)
+            } catch (_: Exception) {
+                null
+            }
+            return@withContext DriveTokenResult(
+                token = fallbackToken,
+                hasFullDriveScope = false,
+                errorMessage = e.message
+            )
         }
     }
+
+    suspend fun getAccessToken(account: Account): String? = getAccessTokenWithDetails(account).token
 
     suspend fun findOrCreateAppFolder(token: String, targetOwnerEmail: String? = null): Result<String> = withContext(Dispatchers.IO) {
         try {

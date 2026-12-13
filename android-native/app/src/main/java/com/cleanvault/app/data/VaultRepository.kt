@@ -2,6 +2,7 @@ package com.cleanvault.app.data
 
 import android.accounts.Account
 import android.content.Context
+import android.content.Intent
 import android.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,8 @@ class VaultRepository(private val context: Context) {
         if (email.isNullOrBlank()) {
             editor.remove("google_account_email")
             editor.remove("google_drive_folder_id")
+            editor.remove("last_drive_full_scope")
+            editor.remove("last_drive_remote_count")
             editor.putString("active_cloud_mode", CloudSyncMode.LOCAL_ONLY.name)
         } else {
             editor.putString("google_account_email", email.trim())
@@ -125,6 +128,14 @@ class VaultRepository(private val context: Context) {
 
     fun setGoogleFolderId(folderId: String) {
         prefs.edit().putString("google_drive_folder_id", folderId.trim()).apply()
+    }
+
+    fun hasFullDriveScope(): Boolean {
+        return prefs.getBoolean("last_drive_full_scope", false)
+    }
+
+    fun getLastDriveRemoteCount(): Int {
+        return prefs.getInt("last_drive_remote_count", -1)
     }
 
     fun getCabinetOwnerEmail(): String {
@@ -643,8 +654,26 @@ class VaultRepository(private val context: Context) {
 
         try {
             val account = Account(email, "com.google")
-            val token = googleDriveService.getAccessToken(account)
-                ?: return@withContext Result.failure(Exception("Could not obtain Google Drive access token. Please re-sign in."))
+            val tokenResult = googleDriveService.getAccessTokenWithDetails(account)
+            val token = tokenResult.token
+            if (token.isNullOrBlank()) {
+                if (tokenResult.recoveryIntent != null) {
+                    prefs.edit().putBoolean("last_drive_full_scope", false).apply()
+                    return@withContext Result.success(
+                        SyncSummary(
+                            downloaded = 0,
+                            uploaded = 0,
+                            total = getDocuments().size,
+                            failed = 0,
+                            hasFullDriveScope = false,
+                            remoteCount = getLastDriveRemoteCount(),
+                            folderId = getGoogleFolderId(),
+                            pendingConsentIntent = tokenResult.recoveryIntent
+                        )
+                    )
+                }
+                return@withContext Result.failure(Exception("Could not obtain Google Drive access token. Please re-sign in."))
+            }
 
             // 1. Get or Create "Clean Filing" folder (optionally under a linked owner's cabinet)
             val targetOwner = getCabinetOwnerEmail().trim().ifBlank { null }
@@ -661,6 +690,10 @@ class VaultRepository(private val context: Context) {
                 return@withContext Result.failure(listResult.exceptionOrNull() ?: Exception("List error"))
             }
             val remoteFiles = listResult.getOrThrow()
+            prefs.edit()
+                .putBoolean("last_drive_full_scope", tokenResult.hasFullDriveScope)
+                .putInt("last_drive_remote_count", remoteFiles.size)
+                .apply()
             val deletedIds = getDeletedIds()
 
             // Map remote files by ID and docId property
@@ -843,7 +876,18 @@ class VaultRepository(private val context: Context) {
             }
 
             saveDocuments(finalDocs)
-            Result.success(SyncSummary(addedCount, uploadedCount, finalDocs.size, failed.size))
+            Result.success(
+                SyncSummary(
+                    downloaded = addedCount,
+                    uploaded = uploadedCount,
+                    total = finalDocs.size,
+                    failed = failed.size,
+                    hasFullDriveScope = tokenResult.hasFullDriveScope,
+                    remoteCount = remoteFiles.size,
+                    folderId = folderId,
+                    pendingConsentIntent = tokenResult.recoveryIntent
+                )
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -936,5 +980,9 @@ data class SyncSummary(
     val downloaded: Int,
     val uploaded: Int,
     val total: Int,
-    val failed: Int
+    val failed: Int = 0,
+    val hasFullDriveScope: Boolean = true,
+    val remoteCount: Int = 0,
+    val folderId: String = "",
+    val pendingConsentIntent: Intent? = null
 )
