@@ -7,6 +7,8 @@ struct NoteViewerSheetView: View {
 
     let doc: FilingDocument
     let startInEditMode: Bool
+    var initialText: String? = nil
+    var lockPin: String? = nil
 
     @State private var isEditing = false
     @State private var titleText = ""
@@ -77,7 +79,7 @@ struct NoteViewerSheetView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if isEditing {
                         Button(s.saveChanges) {
-                            repo.updateNote(docId: doc.id, name: titleText, notes: labelsText, newContent: bodyText)
+                            repo.updateNote(docId: doc.id, name: titleText, notes: labelsText, newContent: bodyText, lockPin: lockPin)
                             isEditing = false
                             if repo.hasCloudConnection {
                                 Task { await repo.syncWithCloud(silent: true) }
@@ -92,7 +94,7 @@ struct NoteViewerSheetView: View {
                 isEditing = startInEditMode
                 titleText = doc.name
                 labelsText = doc.notes
-                bodyText = repo.readNoteText(for: doc)
+                bodyText = initialText ?? repo.readNoteText(for: doc)
             }
         }
     }

@@ -51,8 +51,11 @@ enum CleanFilingTheme {
     static let emeraldGreen = Color(hex: 0x10B981)
     static let roseRed = Color(hex: 0xEF4444)
     static let redPin = Color(hex: 0xEF4444)
+    static let lockBlue = Color(hex: 0x2563EB)
+    static let lockIconGlow = Color(hex: 0xBAE6FD)
     static let softRedBg = Color(hex: 0xFFEBEE)
     static let softAmberBg = Color(hex: 0xFFF8E1)
+    static let softBlueBg = Color(hex: 0xEFF6FF)
     static let softGreenBg = Color(hex: 0xF0FDF4)
     static let softPurpleBg = Color(hex: 0xF5F3FF)
 

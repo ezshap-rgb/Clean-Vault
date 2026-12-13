@@ -5,6 +5,7 @@ enum AppScreen: Hashable {
     case fileIn
     case essentials
     case temporary
+    case locked
     case cabinet
 }
 
@@ -22,6 +23,7 @@ struct FilingDocument: Identifiable, Codable, Equatable {
     var date: String
     var isPinned: Bool
     var isTemporary: Bool
+    var isLocked: Bool
     var timestamp: Int64
     var driveFileId: String?
     var driveFileUrl: String?
@@ -38,6 +40,7 @@ struct FilingDocument: Identifiable, Codable, Equatable {
         date: String? = nil,
         isPinned: Bool = false,
         isTemporary: Bool = false,
+        isLocked: Bool = false,
         timestamp: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
         driveFileId: String? = nil,
         driveFileUrl: String? = nil,
@@ -53,6 +56,7 @@ struct FilingDocument: Identifiable, Codable, Equatable {
         self.date = date ?? FilingDocument.defaultDateFormatter.string(from: Date())
         self.isPinned = isPinned
         self.isTemporary = isTemporary
+        self.isLocked = isLocked
         self.timestamp = timestamp
         self.driveFileId = driveFileId
         self.driveFileUrl = driveFileUrl
@@ -71,6 +75,7 @@ struct FilingDocument: Identifiable, Codable, Equatable {
         date = try container.decodeIfPresent(String.self, forKey: .date) ?? ""
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         isTemporary = try container.decodeIfPresent(Bool.self, forKey: .isTemporary) ?? false
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
         timestamp = try container.decodeIfPresent(Int64.self, forKey: .timestamp) ?? 0
         driveFileId = try container.decodeIfPresent(String.self, forKey: .driveFileId)
         driveFileUrl = try container.decodeIfPresent(String.self, forKey: .driveFileUrl)

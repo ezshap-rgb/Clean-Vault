@@ -25,13 +25,18 @@ class GoogleDriveService(private val context: Context) {
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private val DRIVE_SCOPE = "oauth2:https://www.googleapis.com/auth/drive.file"
+    private val DRIVE_FULL_SCOPE = "oauth2:https://www.googleapis.com/auth/drive"
+    private val DRIVE_FILE_SCOPE = "oauth2:https://www.googleapis.com/auth/drive.file"
 
     suspend fun getAccessToken(account: Account): String? = withContext(Dispatchers.IO) {
         try {
-            GoogleAuthUtil.getToken(context, account, DRIVE_SCOPE)
-        } catch (e: Exception) {
-            null
+            GoogleAuthUtil.getToken(context, account, DRIVE_FULL_SCOPE)
+        } catch (_: Exception) {
+            try {
+                GoogleAuthUtil.getToken(context, account, DRIVE_FILE_SCOPE)
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 
@@ -39,7 +44,7 @@ class GoogleDriveService(private val context: Context) {
         try {
             // Search for existing folder named "Clean Filing" (either owned or shared with user)
             val query = "name = 'Clean Filing' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
-            val searchUrl = "https://www.googleapis.com/drive/v3/files?q=${java.net.URLEncoder.encode(query, "UTF-8")}&fields=files(id,name,owners)&supportsAllDrives=true&includeItemsFromAllDrives=true"
+            val searchUrl = "https://www.googleapis.com/drive/v3/files?q=${java.net.URLEncoder.encode(query, "UTF-8")}&fields=files(id,name,owners,createdTime)&orderBy=createdTime&supportsAllDrives=true&includeItemsFromAllDrives=true"
 
             val searchReq = Request.Builder()
                 .url(searchUrl)
@@ -78,8 +83,12 @@ class GoogleDriveService(private val context: Context) {
                     return@withContext Result.failure(Exception("Cabinet owned by '$targetOwnerEmail' not found. Please ensure they granted your email access."))
                 }
 
-                // If no specific owner requested, default to the first matching folder
-                return@withContext Result.success(matchingFiles.first().getString("id"))
+                // If no specific owner requested, prefer a folder owned by the signed-in user, then earliest created
+                val ownedByMe = matchingFiles.firstOrNull { f ->
+                    val owners = f.optJSONArray("owners")
+                    owners != null && (0 until owners.length()).any { j -> owners.getJSONObject(j).optBoolean("me", false) }
+                }
+                return@withContext Result.success((ownedByMe ?: matchingFiles.first()).getString("id"))
             }
 
             // If a specific owner was requested but no folder exists:
@@ -88,7 +97,7 @@ class GoogleDriveService(private val context: Context) {
             }
 
             // Create new "Clean Filing" folder if not found
-            val createUrl = "https://www.googleapis.com/drive/v3/files"
+            val createUrl = "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true"
             val metaJson = JSONObject().apply {
                 put("name", "Clean Filing")
                 put("mimeType", "application/vnd.google-apps.folder")
@@ -124,24 +133,34 @@ class GoogleDriveService(private val context: Context) {
         mimeType: String,
         docId: String,
         isPinned: Boolean,
-        isTemporary: Boolean = false
+        isTemporary: Boolean = false,
+        isLocked: Boolean = false
     ): Result<Pair<String, String>> = withContext(Dispatchers.IO) {
         try {
-            val uploadUrl = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink"
+            val uploadUrl = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true"
+
+            val ext = VaultRepository.extFromMimeOrPath(mimeType, file.name)
+            val cleanBase = VaultRepository.sanitizeFileBaseName(docName.ifBlank { file.nameWithoutExtension }, ext)
+            val resolvedTitle = docName.trim().ifBlank { cleanBase }
+            val driveFileName = "$cleanBase.$ext"
 
             val metadata = JSONObject().apply {
-                put("name", docName.ifBlank { file.name })
+                put("name", driveFileName)
                 put("parents", JSONArray().put(folderId))
                 put("description", notes)
                 put("properties", JSONObject().apply {
                     put("docId", docId)
+                    put("vaultName", resolvedTitle)
                     put("notes", notes)
                     put("isPinned", isPinned.toString())
                     put("isTemporary", isTemporary.toString())
+                    put("isLocked", isLocked.toString())
+                    put("origMimeType", mimeType)
                     put("client", "CleanFiling")
                 })
             }
 
+            val uploadMime = if (isLocked) "application/octet-stream" else mimeType
             val multipartBody = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
                 .addFormDataPart(
@@ -152,7 +171,7 @@ class GoogleDriveService(private val context: Context) {
                 .addFormDataPart(
                     "file",
                     file.name,
-                    file.asRequestBody(mimeType.toMediaType())
+                    file.asRequestBody(uploadMime.toMediaType())
                 )
                 .build()
 
@@ -180,7 +199,7 @@ class GoogleDriveService(private val context: Context) {
 
     suspend fun updateFileContent(token: String, fileId: String, file: File, mimeType: String): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val url = "https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media"
+            val url = "https://www.googleapis.com/upload/drive/v3/files/$fileId?uploadType=media&supportsAllDrives=true"
             val req = Request.Builder()
                 .url(url)
                 .addHeader("Authorization", "Bearer $token")
@@ -202,7 +221,7 @@ class GoogleDriveService(private val context: Context) {
 
     suspend fun updateFileProperties(token: String, fileId: String, name: String, properties: Map<String, String>): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val url = "https://www.googleapis.com/drive/v3/files/$fileId?fields=id,properties"
+            val url = "https://www.googleapis.com/drive/v3/files/$fileId?fields=id,properties&supportsAllDrives=true"
             val json = JSONObject().apply {
                 put("name", name)
                 val propObj = JSONObject()
@@ -227,7 +246,7 @@ class GoogleDriveService(private val context: Context) {
     suspend fun listDocuments(token: String, folderId: String): Result<List<JSONObject>> = withContext(Dispatchers.IO) {
         try {
             val query = "'$folderId' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'"
-            val url = "https://www.googleapis.com/drive/v3/files?q=${java.net.URLEncoder.encode(query, "UTF-8")}&fields=nextPageToken,files(id,name,mimeType,description,properties,webViewLink,createdTime,modifiedTime)&pageSize=200"
+            val url = "https://www.googleapis.com/drive/v3/files?q=${java.net.URLEncoder.encode(query, "UTF-8")}&fields=nextPageToken,files(id,name,mimeType,description,properties,webViewLink,createdTime,modifiedTime)&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true"
             val result = mutableListOf<JSONObject>()
             var pageToken = ""
             do {
@@ -256,7 +275,7 @@ class GoogleDriveService(private val context: Context) {
 
     suspend fun downloadFile(token: String, fileId: String, destFile: File): Result<File> = withContext(Dispatchers.IO) {
         try {
-            val url = "https://www.googleapis.com/drive/v3/files/$fileId?alt=media"
+            val url = "https://www.googleapis.com/drive/v3/files/$fileId?alt=media&supportsAllDrives=true"
             val req = Request.Builder()
                 .url(url)
                 .addHeader("Authorization", "Bearer $token")
@@ -281,7 +300,7 @@ class GoogleDriveService(private val context: Context) {
 
     suspend fun deleteFile(token: String, fileId: String): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val url = "https://www.googleapis.com/drive/v3/files/$fileId"
+            val url = "https://www.googleapis.com/drive/v3/files/$fileId?supportsAllDrives=true"
             val req = Request.Builder()
                 .url(url)
                 .addHeader("Authorization", "Bearer $token")

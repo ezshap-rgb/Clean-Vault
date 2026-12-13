@@ -3,6 +3,7 @@ import Foundation
 struct DriveRemoteFile: Decodable {
     struct Owner: Decodable {
         let emailAddress: String?
+        let me: Bool?
     }
 
     let id: String
@@ -53,7 +54,8 @@ final class GoogleDriveService {
         var components = URLComponents(string: "https://www.googleapis.com/drive/v3/files")!
         components.queryItems = [
             URLQueryItem(name: "q", value: query),
-            URLQueryItem(name: "fields", value: "files(id,name,owners)"),
+            URLQueryItem(name: "fields", value: "files(id,name,owners,createdTime)"),
+            URLQueryItem(name: "orderBy", value: "createdTime"),
             URLQueryItem(name: "supportsAllDrives", value: "true"),
             URLQueryItem(name: "includeItemsFromAllDrives", value: "true")
         ]
@@ -86,7 +88,10 @@ final class GoogleDriveService {
                     "Cabinet owned by '\(targetOwnerEmail ?? "")' not found. Please ensure they granted your email access."
                 )
             }
-            return matchingFolders[0].id
+            let ownedByMe = matchingFolders.first { folder in
+                (folder.owners ?? []).contains { $0.me == true }
+            }
+            return ownedByMe?.id ?? matchingFolders[0].id
         }
 
         if let ownerFilter = targetOwnerEmail?.trimmingCharacters(in: .whitespacesAndNewlines), !ownerFilter.isEmpty {
@@ -173,7 +178,8 @@ final class GoogleDriveService {
         mimeType: String,
         docId: String,
         isPinned: Bool,
-        isTemporary: Bool = false
+        isTemporary: Bool = false,
+        isLocked: Bool = false
     ) async throws -> (id: String, webViewLink: String) {
         guard let url = URL(string: "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true") else {
             throw GoogleDriveError.invalidURL
@@ -181,12 +187,22 @@ final class GoogleDriveService {
 
         let boundary = "CleanFilingBoundary-\(UUID().uuidString)"
         let resolvedName = docName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? fileURL.lastPathComponent
+            ? fileURL.deletingPathExtension().lastPathComponent
             : docName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlExt = fileURL.pathExtension.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let ext: String = {
+            if !urlExt.isEmpty { return urlExt }
+            let m = mimeType.lowercased()
+            if m.contains("pdf") { return "pdf" }
+            if m.contains("text") { return "txt" }
+            if m.contains("png") { return "png" }
+            return "jpg"
+        }()
+        let driveFileName = FilenameSanitizer.withExtension(resolvedName, ext: ext)
 
         // Note: "vaultName" property key is retained strictly for wire-level interoperability with Android and Desktop Web Drive metadata.
         let metadata: [String: Any] = [
-            "name": resolvedName,
+            "name": driveFileName,
             "parents": [folderId],
             "description": notes,
             "properties": [
@@ -195,19 +211,22 @@ final class GoogleDriveService {
                 "notes": notes,
                 "isPinned": isPinned ? "true" : "false",
                 "isTemporary": isTemporary ? "true" : "false",
+                "isLocked": isLocked ? "true" : "false",
+                "origMimeType": mimeType,
                 "client": "CleanFiling"
             ]
         ]
 
         let metadataData = try JSONSerialization.data(withJSONObject: metadata)
         let fileData = try Data(contentsOf: fileURL)
+        let uploadMime = isLocked ? "application/octet-stream" : mimeType
 
         var body = Data()
         body.appendString("--\(boundary)\r\n")
         body.appendString("Content-Type: application/json; charset=UTF-8\r\n\r\n")
         body.append(metadataData)
         body.appendString("\r\n--\(boundary)\r\n")
-        body.appendString("Content-Type: \(mimeType)\r\n\r\n")
+        body.appendString("Content-Type: \(uploadMime)\r\n\r\n")
         body.append(fileData)
         body.appendString("\r\n--\(boundary)--\r\n")
 

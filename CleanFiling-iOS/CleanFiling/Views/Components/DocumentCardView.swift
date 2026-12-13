@@ -7,6 +7,7 @@ struct DocumentCardView: View {
     let onEdit: () -> Void
     let onTogglePin: () -> Void
     let onToggleTemporary: () -> Void
+    let onToggleLock: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
@@ -20,6 +21,12 @@ struct DocumentCardView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(CleanFilingTheme.textDark)
                         .lineLimit(1)
+
+                    if doc.isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .foregroundColor(CleanFilingTheme.lockBlue)
+                    }
 
                     Spacer(minLength: 6)
 
@@ -53,7 +60,7 @@ struct DocumentCardView: View {
                 }
 
                 // Centered Action Row (matching Android card actions)
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Spacer()
 
                     actionIcon(systemName: "square.and.arrow.up", tint: CleanFilingTheme.purpleDark, action: onShare)
@@ -68,6 +75,11 @@ struct DocumentCardView: View {
                         tint: doc.isTemporary ? CleanFilingTheme.amberGold : CleanFilingTheme.textSubtle.opacity(0.4),
                         action: onToggleTemporary
                     )
+                    actionIcon(
+                        systemName: doc.isLocked ? "lock.fill" : "lock.open",
+                        tint: doc.isLocked ? CleanFilingTheme.lockBlue : CleanFilingTheme.textSubtle.opacity(0.4),
+                        action: onToggleLock
+                    )
                     actionIcon(systemName: "trash", tint: CleanFilingTheme.roseRed, action: onDelete)
 
                     Spacer()
@@ -80,7 +92,7 @@ struct DocumentCardView: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(CleanFilingTheme.borderColor, lineWidth: 1)
+                    .stroke(doc.isLocked ? CleanFilingTheme.lockBlue.opacity(0.35) : CleanFilingTheme.borderColor, lineWidth: 1)
             )
             .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
         }

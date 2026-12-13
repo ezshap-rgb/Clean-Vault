@@ -7,6 +7,7 @@ struct HomeView: View {
     let onOpenFileIn: () -> Void
     let onOpenEssentials: () -> Void
     let onOpenTemporary: () -> Void
+    let onOpenLocked: () -> Void
     let onOpenCabinet: () -> Void
     let onOpenSettings: () -> Void
 
@@ -148,7 +149,7 @@ struct HomeView: View {
                     )
                     .frame(height: unit * 0.95)
 
-                    // Drawer 3: FILES (Cabinet) + Bottom-left Temporary Subdrawer
+                    // Drawer 3: FILES (Cabinet) + Bottom-left Temporary & Bottom-right Locked Subdrawers
                     cabinetDrawer(
                         title: s.drawerCabinetTitle,
                         subtitle: s.drawerCabinetSub(repo.documents.count),
@@ -156,34 +157,23 @@ struct HomeView: View {
                         handleHeight: 14,
                         titleSize: 16,
                         letterSpacing: 2.0,
+                        liftBottom: 28,
                         action: onOpenCabinet
                     )
                     .overlay(alignment: .bottomLeading) {
-                        Button(action: onOpenTemporary) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(CleanFilingTheme.claySlotBg)
-
-                                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                    .fill(CleanFilingTheme.clayDrawerGradient)
-                                    .padding(3)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                            .stroke(Color.white.opacity(0.25), lineWidth: 0.8)
-                                            .padding(3)
-                                    )
-
-                                VStack(spacing: 3) {
-                                    NeonHandleView(width: 48, height: 4)
-                                    Image(systemName: "hourglass.bottomhalf.filled")
-                                        .font(.system(size: 16, weight: .semibold))
-                                        .foregroundColor(CleanFilingTheme.neonAmberTop)
-                                }
-                                .padding(.vertical, 7)
-                            }
-                            .frame(width: 110, height: 50)
-                        }
-                        .buttonStyle(.plain)
+                        miniSubdrawer(
+                            iconName: "hourglass.bottomhalf.filled",
+                            iconTint: CleanFilingTheme.neonAmberTop,
+                            action: onOpenTemporary
+                        )
+                        .padding(12)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        miniSubdrawer(
+                            iconName: "lock.fill",
+                            iconTint: CleanFilingTheme.lockIconGlow,
+                            action: onOpenLocked
+                        )
                         .padding(12)
                     }
                     .frame(height: unit * 1.25)
@@ -205,6 +195,7 @@ struct HomeView: View {
         handleHeight: CGFloat,
         titleSize: CGFloat,
         letterSpacing: CGFloat,
+        liftBottom: CGFloat = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -233,7 +224,36 @@ struct HomeView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(CleanFilingTheme.pillLavender)
                 }
+                .padding(.bottom, liftBottom)
             }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func miniSubdrawer(iconName: String, iconTint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(CleanFilingTheme.claySlotBg)
+
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(CleanFilingTheme.clayDrawerGradient)
+                    .padding(3)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(Color.white.opacity(0.25), lineWidth: 0.8)
+                            .padding(3)
+                    )
+
+                VStack(spacing: 3) {
+                    NeonHandleView(width: 48, height: 4)
+                    Image(systemName: iconName)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(iconTint)
+                }
+                .padding(.vertical, 7)
+            }
+            .frame(width: 104, height: 50)
         }
         .buttonStyle(.plain)
     }

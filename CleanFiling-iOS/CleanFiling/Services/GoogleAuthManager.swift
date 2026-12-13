@@ -28,6 +28,7 @@ enum GoogleAuthError: LocalizedError {
 @MainActor
 final class GoogleAuthManager: ObservableObject {
     static let driveScope = "https://www.googleapis.com/auth/drive.file"
+    static let driveFullScope = "https://www.googleapis.com/auth/drive"
 
     @Published var signedInEmail: String?
 
@@ -67,15 +68,16 @@ final class GoogleAuthManager: ObservableObject {
         let result = try await GIDSignIn.sharedInstance.signIn(
             withPresenting: presenter,
             hint: nil,
-            additionalScopes: [Self.driveScope]
+            additionalScopes: [Self.driveScope, Self.driveFullScope]
         )
 
         var user = result.user
         let granted = user.grantedScopes ?? []
-        if !granted.contains(Self.driveScope) {
-            let scopeResult = try await user.addScopes([Self.driveScope], presenting: presenter)
+        if !granted.contains(Self.driveFullScope) && !granted.contains(Self.driveScope) {
+            let scopeResult = try await user.addScopes([Self.driveScope, Self.driveFullScope], presenting: presenter)
             user = scopeResult.user
-            guard (user.grantedScopes ?? []).contains(Self.driveScope) else {
+            let updatedGranted = user.grantedScopes ?? []
+            guard updatedGranted.contains(Self.driveFullScope) || updatedGranted.contains(Self.driveScope) else {
                 throw GoogleAuthError.scopeDenied
             }
         }

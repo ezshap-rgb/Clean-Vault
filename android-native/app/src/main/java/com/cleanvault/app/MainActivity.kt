@@ -83,6 +83,7 @@ import coil.compose.AsyncImage
 import com.cleanvault.app.data.VaultDocument
 import com.cleanvault.app.data.VaultRepository
 import com.cleanvault.app.data.CloudSyncMode
+import com.cleanvault.app.data.LockCrypto
 import com.cleanvault.app.theme.*
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -108,7 +109,20 @@ enum class AppScreen {
     FILE_IN,
     ESSENTIALS,
     TEMPORARY,
+    LOCKED,
     FILE_CABINET
+}
+
+private sealed class PinAction {
+    data class OpenDoc(val doc: VaultDocument) : PinAction()
+    data class EditDoc(val doc: VaultDocument) : PinAction()
+    data class DownloadDoc(val doc: VaultDocument) : PinAction()
+    data class ShareDoc(val doc: VaultDocument) : PinAction()
+    data class DeleteDoc(val doc: VaultDocument) : PinAction()
+    data class LockDoc(val doc: VaultDocument) : PinAction()
+    data class UnlockDoc(val doc: VaultDocument) : PinAction()
+    object SaveNewLockedFile : PinAction()
+    object ChangePinFromSettings : PinAction()
 }
 
 class MainActivity : ComponentActivity() {
@@ -249,6 +263,7 @@ fun StreamlinedDocCard(
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
     onToggleTemporary: () -> Unit,
+    onToggleLock: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -260,7 +275,7 @@ fun StreamlinedDocCard(
         shape = RoundedCornerShape(18.dp),
         color = CardWhite,
         shadowElevation = 2.5.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor)
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (doc.isLocked) LockBlue.copy(alpha = 0.35f) else BorderColor)
     ) {
         Column(
             modifier = Modifier
@@ -291,8 +306,17 @@ fun StreamlinedDocCard(
                         color = TextDark,
                         letterSpacing = (-0.2).sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (doc.isLocked) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Locked",
+                            tint = LockBlue,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
 
                 Row(
@@ -315,108 +339,111 @@ fun StreamlinedDocCard(
                 }
             }
 
-            // Streamlined Centered Action Row: Download, Edit, Pin, Temporary, Share, Delete
+            // Streamlined Centered Action Row: Download, Edit, Pin, Temporary, Lock, Share, Delete
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 2.dp),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 1. Download
                 IconButton(
                     onClick = onDownload,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Download,
                         contentDescription = "Download",
                         tint = PurpleDark,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-
-                Spacer(modifier = Modifier.width(6.dp))
 
                 // 2. Edit
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = "Edit",
                         tint = PurpleDark,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
-
-                Spacer(modifier = Modifier.width(6.dp))
 
                 // 3. Pin (RED when pinned!)
                 IconButton(
                     onClick = onTogglePin,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     if (doc.isPinned) {
                         Icon(
                             imageVector = Icons.Filled.PushPin,
                             contentDescription = "Pinned",
                             tint = RedPin,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Filled.PushPin,
                             contentDescription = "Unpinned",
                             tint = TextSubtle.copy(alpha = 0.35f),
-                            modifier = Modifier.size(20.dp).rotate(45f)
+                            modifier = Modifier.size(19.dp).rotate(45f)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
                 // 4. Temporary (AMBER when marked temporary!)
                 IconButton(
                     onClick = onToggleTemporary,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.HourglassBottom,
                         contentDescription = if (doc.isTemporary) "Temporary" else "Mark Temporary",
                         tint = if (doc.isTemporary) AmberGold else TextSubtle.copy(alpha = 0.35f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                // 5. Lock (BLUE when locked!)
+                IconButton(
+                    onClick = onToggleLock,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = if (doc.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                        contentDescription = if (doc.isLocked) "Locked" else "Lock file",
+                        tint = if (doc.isLocked) LockBlue else TextSubtle.copy(alpha = 0.35f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
 
-                // 5. Share
+                // 6. Share
                 IconButton(
                     onClick = onShare,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Share,
                         contentDescription = "Share",
                         tint = PurpleDark,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // 6. Delete
+                // 7. Delete
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = "Delete",
                         tint = RedPin.copy(alpha = 0.85f),
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -452,11 +479,15 @@ fun MainScreen(
     var labelsText by remember { mutableStateOf("") }
     var isPinned by remember { mutableStateOf(false) }
     var isTemporary by remember { mutableStateOf(false) }
+    var isLocked by remember { mutableStateOf(false) }
 
     var showSettingsModal by remember { mutableStateOf(false) }
     var cabinetSearchQuery by remember { mutableStateOf("") }
     var cabinetFilterPinnedOnly by remember { mutableStateOf(false) }
     var cabinetFilterTempOnly by remember { mutableStateOf(false) }
+    var cabinetFilterLockedOnly by remember { mutableStateOf(false) }
+    var pendingPinAction by remember { mutableStateOf<PinAction?>(null) }
+    var activeNotePin by remember { mutableStateOf<String?>(null) }
     var partnerInviteEmail by remember { mutableStateOf("") }
     var isInvitingPartner by remember { mutableStateOf(false) }
     var linkedCabinetOwnerEmail by remember { mutableStateOf(repository.getCabinetOwnerEmail()) }
@@ -547,6 +578,62 @@ fun MainScreen(
         }
     }
 
+    fun isDocEffectivelyLocked(doc: VaultDocument): Boolean {
+        return doc.isLocked || LockCrypto.isEncryptedFile(File(doc.filePath))
+    }
+
+    fun handleDocOpen(doc: VaultDocument) {
+        if (isDocEffectivelyLocked(doc)) {
+            pendingPinAction = PinAction.OpenDoc(doc)
+        } else if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
+            activeNotePin = null
+            isEditingNote = false
+            noteDocToView = doc
+        } else {
+            scope.launch { openDocumentFile(context, doc, repository) }
+        }
+    }
+
+    fun handleDocDownload(doc: VaultDocument) {
+        if (isDocEffectivelyLocked(doc)) {
+            pendingPinAction = PinAction.DownloadDoc(doc)
+        } else {
+            downloadDocumentToStorage(context, doc)
+        }
+    }
+
+    fun handleDocEdit(doc: VaultDocument) {
+        if (isDocEffectivelyLocked(doc)) {
+            pendingPinAction = PinAction.EditDoc(doc)
+        } else if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
+            activeNotePin = null
+            isEditingNote = true
+            noteDocToView = doc
+        } else {
+            docToRename = doc
+        }
+    }
+
+    fun handleDocShare(doc: VaultDocument) {
+        if (isDocEffectivelyLocked(doc)) {
+            pendingPinAction = PinAction.ShareDoc(doc)
+        } else {
+            shareDocumentFile(context, doc)
+        }
+    }
+
+    fun handleDocToggleLock(doc: VaultDocument) {
+        pendingPinAction = if (isDocEffectivelyLocked(doc)) PinAction.UnlockDoc(doc) else PinAction.LockDoc(doc)
+    }
+
+    fun handleDocDelete(doc: VaultDocument) {
+        if (isDocEffectivelyLocked(doc)) {
+            pendingPinAction = PinAction.DeleteDoc(doc)
+        } else {
+            docToDelete = doc
+        }
+    }
+
     // Google Sign-In state & Launcher
     var googleAccountEmail by remember { mutableStateOf(repository.getGoogleEmail()) }
 
@@ -570,7 +657,10 @@ fun MainScreen(
     fun startGoogleSignIn() {
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()
-            .requestScopes(Scope("https://www.googleapis.com/auth/drive.file"))
+            .requestScopes(
+                Scope("https://www.googleapis.com/auth/drive.file"),
+                Scope("https://www.googleapis.com/auth/drive")
+            )
             .build()
         val client = GoogleSignIn.getClient(context, gso)
         googleSignInLauncher.launch(client.signInIntent)
@@ -1082,7 +1172,8 @@ fun MainScreen(
                                     ) {
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.padding(bottom = 28.dp)
                                         ) {
                                             NeonHandle(width = 110.dp, height = 14.dp)
                                             Spacer(modifier = Modifier.height(6.dp))
@@ -1128,6 +1219,39 @@ fun MainScreen(
                                                         imageVector = Icons.Filled.HourglassBottom,
                                                         contentDescription = if (isHebrew) "קבצים זמניים" else "Temporary Files",
                                                         tint = NeonAmberTop,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // Tiny Rectangular Subdrawer on Bottom-Right Corner for Locked Files (icon-only)
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(10.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(ClaySlotBg)
+                                                .padding(3.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(104.dp)
+                                                    .clip(RoundedCornerShape(13.dp))
+                                                    .background(ClayDrawerGradient)
+                                                    .clickable { currentScreen = AppScreen.LOCKED }
+                                                    .padding(vertical = 7.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                ) {
+                                                    NeonHandle(width = 48.dp, height = 4.dp)
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Lock,
+                                                        contentDescription = if (isHebrew) "קבצים נעולים" else "Locked Files",
+                                                        tint = LockIconGlow,
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                 }
@@ -1301,7 +1425,11 @@ fun MainScreen(
                                     modifier = Modifier
                                         .size(72.dp)
                                         .clip(RoundedCornerShape(26.dp))
-                                        .clickable { showNoteDialog = true },
+                                        .clickable {
+                                            noteTitleInput = ""
+                                            noteBodyInput = ""
+                                            showNoteDialog = true
+                                        },
                                     shape = RoundedCornerShape(26.dp),
                                     color = CardWhite,
                                     shadowElevation = 4.dp
@@ -1349,8 +1477,20 @@ fun MainScreen(
                                                     fontSize = 56.sp
                                                 )
                                                 Spacer(Modifier.height(8.dp))
+                                                val previewExt = selectedTempFile?.extension.orEmpty()
+                                                val cleanPreviewLabel = docNameText.trim().let { typed ->
+                                                    if (typed.isNotBlank()) {
+                                                        if (previewExt.isNotBlank() && !typed.endsWith(".$previewExt", ignoreCase = true)) "$typed.$previewExt" else typed
+                                                    } else if (selectedMimeType.contains("pdf")) {
+                                                        if (isHebrew) "PDF סרוק" else "Scanned PDF"
+                                                    } else if (selectedMimeType.contains("text")) {
+                                                        if (isHebrew) "פתק מהיר" else "Quick Note"
+                                                    } else {
+                                                        if (isHebrew) "קובץ נבחר" else "Selected File"
+                                                    }
+                                                }
                                                 Text(
-                                                    selectedTempFile?.name ?: "",
+                                                    cleanPreviewLabel,
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = TextDark,
@@ -1501,30 +1641,76 @@ fun MainScreen(
                                         }
                                     }
 
+                                    // Lock with 4-Digit PIN Toggle
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .clickable { isLocked = !isLocked },
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = if (isLocked) SoftBlueBg else CardWhite,
+                                        shadowElevation = 2.dp
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Lock,
+                                                    contentDescription = "Lock",
+                                                    tint = if (isLocked) LockBlue else TextSubtle.copy(alpha = 0.4f)
+                                                )
+                                                Text(
+                                                    if (isHebrew) "נעל עם קוד (4 ספרות)" else "Lock with 4-Digit PIN",
+                                                    fontSize = 13.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isLocked) LockBlue else TextSubtle
+                                                )
+                                            }
+                                            Switch(
+                                                checked = isLocked,
+                                                onCheckedChange = { isLocked = it },
+                                                colors = SwitchDefaults.colors(checkedThumbColor = LockBlue)
+                                            )
+                                        }
+                                    }
+
                                     // Save to Vault Button
                                     Button(
                                         onClick = {
                                             val temp = selectedTempFile
                                             if (temp != null && temp.exists()) {
-                                                val finalName = if (docNameText.isNotBlank()) docNameText.trim() else "Document ${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}"
-                                                scope.launch {
-                                                    repository.saveFileToVault(
-                                                        name = finalName,
-                                                        notes = labelsText.trim(),
-                                                        isPinned = isPinned,
-                                                        isTemporary = isTemporary,
-                                                        sourceFile = temp,
-                                                        mimeType = selectedMimeType
-                                                    )
-                                                    documents = repository.getDocuments()
-                                                    selectedTempFile = null
-                                                    docNameText = ""
-                                                    labelsText = ""
-                                                    isPinned = false
-                                                    isTemporary = false
-                                                    Toast.makeText(context, "Filed to Cabinet! 🗄️", Toast.LENGTH_SHORT).show()
-                                                    currentScreen = AppScreen.FILE_CABINET
-                                                    triggerSync(silent = true)
+                                                if (isLocked) {
+                                                    pendingPinAction = PinAction.SaveNewLockedFile
+                                                } else {
+                                                    val finalName = if (docNameText.isNotBlank()) docNameText.trim() else "Document ${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}"
+                                                    scope.launch {
+                                                        repository.saveFileToVault(
+                                                            name = finalName,
+                                                            notes = labelsText.trim(),
+                                                            isPinned = isPinned,
+                                                            isTemporary = isTemporary,
+                                                            isLocked = false,
+                                                            lockPin = null,
+                                                            sourceFile = temp,
+                                                            mimeType = selectedMimeType
+                                                        )
+                                                        documents = repository.getDocuments()
+                                                        selectedTempFile = null
+                                                        docNameText = ""
+                                                        labelsText = ""
+                                                        isPinned = false
+                                                        isTemporary = false
+                                                        isLocked = false
+                                                        Toast.makeText(context, "Filed to Cabinet! 🗄️", Toast.LENGTH_SHORT).show()
+                                                        currentScreen = AppScreen.FILE_CABINET
+                                                        triggerSync(silent = true)
+                                                    }
                                                 }
                                             }
                                         },
@@ -1635,25 +1821,9 @@ fun MainScreen(
                                 items(pinnedDocs, key = { it.id }) { doc ->
                                     StreamlinedDocCard(
                                         doc = doc,
-                                        onOpen = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = false
-                                            } else {
-                                                scope.launch { openDocumentFile(context, doc, repository) }
-                                            }
-                                        },
-                                        onDownload = {
-                                            downloadDocumentToStorage(context, doc)
-                                        },
-                                        onEdit = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = true
-                                            } else {
-                                                docToRename = doc
-                                            }
-                                        },
+                                        onOpen = { handleDocOpen(doc) },
+                                        onDownload = { handleDocDownload(doc) },
+                                        onEdit = { handleDocEdit(doc) },
                                         onTogglePin = {
                                             scope.launch {
                                                 documents = repository.togglePin(doc.id)
@@ -1666,8 +1836,9 @@ fun MainScreen(
                                                 triggerSync(silent = true)
                                             }
                                         },
-                                        onShare = { shareDocumentFile(context, doc) },
-                                        onDelete = { docToDelete = doc }
+                                        onToggleLock = { handleDocToggleLock(doc) },
+                                        onShare = { handleDocShare(doc) },
+                                        onDelete = { handleDocDelete(doc) }
                                     )
                                 }
                             }
@@ -1757,25 +1928,9 @@ fun MainScreen(
                                 items(tempDocs, key = { it.id }) { doc ->
                                     StreamlinedDocCard(
                                         doc = doc,
-                                        onOpen = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = false
-                                            } else {
-                                                scope.launch { openDocumentFile(context, doc, repository) }
-                                            }
-                                        },
-                                        onDownload = {
-                                            downloadDocumentToStorage(context, doc)
-                                        },
-                                        onEdit = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = true
-                                            } else {
-                                                docToRename = doc
-                                            }
-                                        },
+                                        onOpen = { handleDocOpen(doc) },
+                                        onDownload = { handleDocDownload(doc) },
+                                        onEdit = { handleDocEdit(doc) },
                                         onTogglePin = {
                                             scope.launch {
                                                 documents = repository.togglePin(doc.id)
@@ -1788,8 +1943,116 @@ fun MainScreen(
                                                 triggerSync(silent = true)
                                             }
                                         },
-                                        onShare = { shareDocumentFile(context, doc) },
-                                        onDelete = { docToDelete = doc }
+                                        onToggleLock = { handleDocToggleLock(doc) },
+                                        onShare = { handleDocShare(doc) },
+                                        onDelete = { handleDocDelete(doc) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ============================================
+                // SCREEN 3C: LOCKED FILES (4-DIGIT PIN ENCRYPTED)
+                // ============================================
+                AppScreen.LOCKED -> {
+                    val lockedDocs = documents.filter { it.isLocked }
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Sub-screen header
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = CardWhite,
+                                    shadowElevation = 3.dp,
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clickable { currentScreen = AppScreen.HOME }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("‹", fontSize = 22.sp, fontWeight = FontWeight.Black, color = TextDark)
+                                    }
+                                }
+                                Text(
+                                    text = if (isHebrew) "🔒 קבצים נעולים" else "🔒 Locked",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = TextDark
+                                )
+                            }
+                            Text(
+                                text = if (isHebrew) "${lockedDocs.size} נעולים" else "${lockedDocs.size} locked",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextSubtle
+                            )
+                        }
+
+                        if (lockedDocs.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text("🔒", fontSize = 48.sp)
+                                    Text(
+                                        if (isHebrew) "אין קבצים נעולים עדיין" else "No locked files yet",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextDark
+                                    )
+                                    Text(
+                                        if (isHebrew) "הקש על אייקון המנעול בכל מסמך בארכיון\nכדי להצפין אותו עם קוד בן 4 ספרות." else "Tap the lock icon on any file in your cabinet\nto encrypt it with a 4-digit PIN.",
+                                        fontSize = 12.sp,
+                                        color = TextSubtle,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(lockedDocs, key = { it.id }) { doc ->
+                                    StreamlinedDocCard(
+                                        doc = doc,
+                                        onOpen = { handleDocOpen(doc) },
+                                        onDownload = { handleDocDownload(doc) },
+                                        onEdit = { handleDocEdit(doc) },
+                                        onTogglePin = {
+                                            scope.launch {
+                                                documents = repository.togglePin(doc.id)
+                                                triggerSync(silent = true)
+                                            }
+                                        },
+                                        onToggleTemporary = {
+                                            scope.launch {
+                                                documents = repository.toggleTemporary(doc.id)
+                                                triggerSync(silent = true)
+                                            }
+                                        },
+                                        onToggleLock = { handleDocToggleLock(doc) },
+                                        onShare = { handleDocShare(doc) },
+                                        onDelete = { handleDocDelete(doc) }
                                     )
                                 }
                             }
@@ -1807,7 +2070,8 @@ fun MainScreen(
                                 doc.notes.contains(cabinetSearchQuery, ignoreCase = true)
                         val matchesPinned = !cabinetFilterPinnedOnly || doc.isPinned
                         val matchesTemp = !cabinetFilterTempOnly || doc.isTemporary
-                        matchesSearch && matchesPinned && matchesTemp
+                        val matchesLocked = !cabinetFilterLockedOnly || doc.isLocked
+                        matchesSearch && matchesPinned && matchesTemp && matchesLocked
                     }
 
                     Column(
@@ -1945,7 +2209,10 @@ fun MainScreen(
                                         .clickable {
                                             val next = !cabinetFilterPinnedOnly
                                             cabinetFilterPinnedOnly = next
-                                            if (next) cabinetFilterTempOnly = false
+                                            if (next) {
+                                                cabinetFilterTempOnly = false
+                                                cabinetFilterLockedOnly = false
+                                            }
                                         }
                                 ) {
                                     Row(
@@ -1978,7 +2245,10 @@ fun MainScreen(
                                         .clickable {
                                             val next = !cabinetFilterTempOnly
                                             cabinetFilterTempOnly = next
-                                            if (next) cabinetFilterPinnedOnly = false
+                                            if (next) {
+                                                cabinetFilterPinnedOnly = false
+                                                cabinetFilterLockedOnly = false
+                                            }
                                         }
                                 ) {
                                     Row(
@@ -1997,6 +2267,42 @@ fun MainScreen(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (cabinetFilterTempOnly) AmberGold else TextSubtle
+                                        )
+                                    }
+                                }
+
+                                // Locked Filter Toggle Pill (Blue Lock)
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = if (cabinetFilterLockedOnly) SoftBlueBg else CardWhite,
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .clickable {
+                                            val next = !cabinetFilterLockedOnly
+                                            cabinetFilterLockedOnly = next
+                                            if (next) {
+                                                cabinetFilterPinnedOnly = false
+                                                cabinetFilterTempOnly = false
+                                            }
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Lock,
+                                            contentDescription = "Locked",
+                                            tint = if (cabinetFilterLockedOnly) LockBlue else TextSubtle.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            if (isHebrew) "נעולים" else "Locked",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (cabinetFilterLockedOnly) LockBlue else TextSubtle
                                         )
                                     }
                                 }
@@ -2028,25 +2334,9 @@ fun MainScreen(
                                 items(filteredDocs, key = { it.id }) { doc ->
                                     StreamlinedDocCard(
                                         doc = doc,
-                                        onOpen = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = false
-                                            } else {
-                                                scope.launch { openDocumentFile(context, doc, repository) }
-                                            }
-                                        },
-                                        onDownload = {
-                                            downloadDocumentToStorage(context, doc)
-                                        },
-                                        onEdit = {
-                                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
-                                                noteDocToView = doc
-                                                isEditingNote = true
-                                            } else {
-                                                docToRename = doc
-                                            }
-                                        },
+                                        onOpen = { handleDocOpen(doc) },
+                                        onDownload = { handleDocDownload(doc) },
+                                        onEdit = { handleDocEdit(doc) },
                                         onTogglePin = {
                                             scope.launch {
                                                 documents = repository.togglePin(doc.id)
@@ -2059,8 +2349,9 @@ fun MainScreen(
                                                 triggerSync(silent = true)
                                             }
                                         },
-                                        onShare = { shareDocumentFile(context, doc) },
-                                        onDelete = { docToDelete = doc }
+                                        onToggleLock = { handleDocToggleLock(doc) },
+                                        onShare = { handleDocShare(doc) },
+                                        onDelete = { handleDocDelete(doc) }
                                     )
                                 }
                             }
@@ -2154,6 +2445,61 @@ fun MainScreen(
                                 ) {
                                     Text(
                                         text = if (isHebrew) "Switch to English 🇺🇸" else "עבור לעברית 🇮🇱",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+
+                        // 4-Digit Lock PIN Section
+                        val hasPinSet = repository.hasLockPin()
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = SurfaceRaised,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("🔒", fontSize = 18.sp)
+                                    Column {
+                                        Text(
+                                            text = if (isHebrew) "קוד נעילה (4 ספרות)" else "Locked Files PIN",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = TextDark
+                                        )
+                                        Text(
+                                            text = if (hasPinSet) {
+                                                if (isHebrew) "מוגדר • הצפנה מלאה מקומי + Drive" else "Configured • Encrypted locally & on Drive"
+                                            } else {
+                                                if (isHebrew) "לא הוגדר עדיין" else "Not set yet"
+                                            },
+                                            fontSize = 11.5.sp,
+                                            color = TextSubtle
+                                        )
+                                    }
+                                }
+                                Button(
+                                    onClick = { pendingPinAction = PinAction.ChangePinFromSettings },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = LockBlue),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = if (hasPinSet) (if (isHebrew) "שנה קוד" else "Change PIN") else (if (isHebrew) "הגדר קוד" else "Set PIN"),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
@@ -2869,6 +3215,8 @@ fun MainScreen(
                                             docNameText = if (cleanTitle.isNotBlank()) cleanTitle else "Note $timeStamp"
                                         }
 
+                                        noteTitleInput = ""
+                                        noteBodyInput = ""
                                         showNoteDialog = false
                                         Toast.makeText(context, "Note attached! 📝", Toast.LENGTH_SHORT).show()
                                     } catch (e: Exception) {
@@ -2897,9 +3245,18 @@ fun MainScreen(
         var noteTitleEdit by remember(noteDoc) { mutableStateOf(noteDoc.name) }
         var noteLabelsEdit by remember(noteDoc) { mutableStateOf(noteDoc.notes) }
 
+        LaunchedEffect(noteDoc.id) {
+            if (!noteDoc.isLocked) {
+                repository.readNoteContent(noteDoc, null).onSuccess { text ->
+                    noteEditText = text
+                }
+            }
+        }
+
         BasicAlertDialog(
             onDismissRequest = {
                 noteDocToView = null
+                activeNotePin = null
                 isEditingNote = false
             },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -2958,6 +3315,7 @@ fun MainScreen(
                                 IconButton(
                                     onClick = {
                                         noteDocToView = null
+                                        activeNotePin = null
                                         isEditingNote = false
                                     },
                                     modifier = Modifier.size(28.dp)
@@ -3083,7 +3441,24 @@ fun MainScreen(
 
                                 // 2. Share
                                 OutlinedButton(
-                                    onClick = { shareDocumentFile(context, noteDoc) },
+                                    onClick = {
+                                        if (noteDoc.isLocked) {
+                                            val pin = activeNotePin
+                                            if (pin != null) {
+                                                scope.launch {
+                                                    repository.prepareDecryptedTempFile(context, noteDoc, pin)
+                                                        .onSuccess { tempFile ->
+                                                            shareResolvedFile(context, tempFile, noteDoc.name, noteDoc.notes, noteDoc.mimeType)
+                                                        }
+                                                        .onFailure {
+                                                            Toast.makeText(context, it.message ?: "Failed to decrypt note", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                }
+                                            }
+                                        } else {
+                                            shareDocumentFile(context, noteDoc)
+                                        }
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f).height(38.dp),
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
@@ -3121,8 +3496,12 @@ fun MainScreen(
                                     onClick = {
                                         noteTitleEdit = noteDoc.name
                                         noteLabelsEdit = noteDoc.notes
-                                        noteEditText = try { val f = File(noteDoc.filePath); if (f.exists()) f.readText() else "" } catch (_: Exception) { "" }
-                                        isEditingNote = false
+                                        scope.launch {
+                                            repository.readNoteContent(noteDoc, activeNotePin).onSuccess { text ->
+                                                noteEditText = text
+                                            }
+                                            isEditingNote = false
+                                        }
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f).height(40.dp)
@@ -3137,7 +3516,7 @@ fun MainScreen(
                                         val content = noteEditText
                                         scope.launch {
                                             try {
-                                                val updated = repository.updateNote(noteDoc.id, updatedName, updatedNotes, content)
+                                                val updated = repository.updateNote(noteDoc.id, updatedName, updatedNotes, content, lockPin = activeNotePin)
                                                 if (updated != null) {
                                                     noteDocToView = updated
                                                     documents = repository.getDocuments()
@@ -3164,6 +3543,531 @@ fun MainScreen(
                 }
             }
         }
+    }
+
+    // 4-DIGIT PIN PAD DIALOG HOST
+    pendingPinAction?.let { action ->
+        val hasPin = repository.hasLockPin()
+        val isChangeMode = (action is PinAction.ChangePinFromSettings) && hasPin
+        val isSetupMode = !hasPin && (action is PinAction.LockDoc || action is PinAction.SaveNewLockedFile || action is PinAction.ChangePinFromSettings)
+
+        PinCodeDialog(
+            isSetupMode = isSetupMode,
+            isChangeMode = isChangeMode,
+            isHebrew = isHebrew,
+            onDismiss = { pendingPinAction = null },
+            onVerifyCurrentPin = { currentPin -> repository.verifyLockPin(currentPin) },
+            onSubmitPin = { oldPin, pin, onError ->
+                scope.launch {
+                    when (action) {
+                        is PinAction.OpenDoc -> {
+                            val doc = action.doc
+                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
+                                repository.readNoteContent(doc, pin).fold(
+                                    onSuccess = { text ->
+                                        noteEditText = text
+                                        activeNotePin = pin
+                                        isEditingNote = false
+                                        noteDocToView = doc
+                                        pendingPinAction = null
+                                    },
+                                    onFailure = { err ->
+                                        onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                    }
+                                )
+                            } else {
+                                repository.prepareDecryptedTempFile(context, doc, pin).fold(
+                                    onSuccess = { tempFile ->
+                                        pendingPinAction = null
+                                        openResolvedFile(context, tempFile, doc.mimeType)
+                                    },
+                                    onFailure = { err ->
+                                        onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                    }
+                                )
+                            }
+                        }
+
+                        is PinAction.EditDoc -> {
+                            val doc = action.doc
+                            if (doc.filePath.endsWith(".txt", ignoreCase = true) || doc.fileName.endsWith(".txt", ignoreCase = true)) {
+                                repository.readNoteContent(doc, pin).fold(
+                                    onSuccess = { text ->
+                                        noteEditText = text
+                                        activeNotePin = pin
+                                        isEditingNote = true
+                                        noteDocToView = doc
+                                        pendingPinAction = null
+                                    },
+                                    onFailure = { err ->
+                                        onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                    }
+                                )
+                            } else {
+                                if (repository.hasLockPin() && !repository.verifyLockPin(pin)) {
+                                    onError(if (isHebrew) "קוד שגוי" else "Incorrect PIN")
+                                    return@launch
+                                }
+                                if (!repository.hasLockPin() || File(doc.filePath).exists()) {
+                                    repository.prepareDecryptedTempFile(context, doc, pin).fold(
+                                        onSuccess = { tempFile ->
+                                            tempFile.delete()
+                                            pendingPinAction = null
+                                            docToRename = doc
+                                        },
+                                        onFailure = { err ->
+                                            onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                        }
+                                    )
+                                } else {
+                                    pendingPinAction = null
+                                    docToRename = doc
+                                }
+                            }
+                        }
+
+                        is PinAction.DownloadDoc -> {
+                            val doc = action.doc
+                            repository.prepareDecryptedTempFile(context, doc, pin).fold(
+                                onSuccess = { tempFile ->
+                                    pendingPinAction = null
+                                    downloadResolvedFile(context, tempFile, doc.name, doc.mimeType)
+                                    tempFile.delete()
+                                },
+                                onFailure = { err ->
+                                    onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                }
+                            )
+                        }
+
+                        is PinAction.ShareDoc -> {
+                            val doc = action.doc
+                            repository.prepareDecryptedTempFile(context, doc, pin).fold(
+                                onSuccess = { tempFile ->
+                                    pendingPinAction = null
+                                    shareResolvedFile(context, tempFile, doc.name, doc.notes, doc.mimeType)
+                                },
+                                onFailure = { err ->
+                                    onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                }
+                            )
+                        }
+
+                        is PinAction.DeleteDoc -> {
+                            val doc = action.doc
+                            if (repository.hasLockPin() && !repository.verifyLockPin(pin)) {
+                                onError(if (isHebrew) "קוד שגוי" else "Incorrect PIN")
+                                return@launch
+                            }
+                            if (!repository.hasLockPin() || File(doc.filePath).exists()) {
+                                repository.prepareDecryptedTempFile(context, doc, pin).fold(
+                                    onSuccess = { tempFile ->
+                                        tempFile.delete()
+                                        pendingPinAction = null
+                                        docToDelete = doc
+                                    },
+                                    onFailure = { err ->
+                                        onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Error"))
+                                    }
+                                )
+                            } else {
+                                pendingPinAction = null
+                                docToDelete = doc
+                            }
+                        }
+
+                        is PinAction.LockDoc -> {
+                            if (repository.hasLockPin() && !repository.verifyLockPin(pin)) {
+                                onError(if (isHebrew) "קוד שגוי" else "Incorrect PIN")
+                                return@launch
+                            }
+                            if (!repository.hasLockPin()) repository.setLockPin(pin)
+                            repository.lockDocument(action.doc.id, pin).fold(
+                                onSuccess = { updated ->
+                                    documents = updated
+                                    pendingPinAction = null
+                                    triggerSync(silent = true)
+                                    Toast.makeText(context, if (isHebrew) "🔒 הקובץ ננעל והוצפן" else "🔒 File locked & encrypted", Toast.LENGTH_SHORT).show()
+                                },
+                                onFailure = { err ->
+                                    onError(err.message ?: "Lock failed")
+                                }
+                            )
+                        }
+
+                        is PinAction.UnlockDoc -> {
+                            repository.unlockDocument(action.doc.id, pin).fold(
+                                onSuccess = { updated ->
+                                    documents = updated
+                                    pendingPinAction = null
+                                    triggerSync(silent = true)
+                                    Toast.makeText(context, if (isHebrew) "🔓 הנעילה הוסרה" else "🔓 File unlocked", Toast.LENGTH_SHORT).show()
+                                },
+                                onFailure = { err ->
+                                    onError(if (err is SecurityException) (if (isHebrew) "קוד שגוי" else "Incorrect PIN") else (err.message ?: "Unlock failed"))
+                                }
+                            )
+                        }
+
+                        is PinAction.SaveNewLockedFile -> {
+                            if (repository.hasLockPin() && !repository.verifyLockPin(pin)) {
+                                onError(if (isHebrew) "קוד שגוי" else "Incorrect PIN")
+                                return@launch
+                            }
+                            val temp = selectedTempFile
+                            if (temp == null || !temp.exists()) {
+                                pendingPinAction = null
+                                return@launch
+                            }
+                            if (!repository.hasLockPin()) repository.setLockPin(pin)
+                            val finalName = if (docNameText.isNotBlank()) docNameText.trim() else "Document ${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}"
+                            repository.saveFileToVault(
+                                name = finalName,
+                                notes = labelsText.trim(),
+                                isPinned = isPinned,
+                                isTemporary = isTemporary,
+                                isLocked = true,
+                                lockPin = pin,
+                                sourceFile = temp,
+                                mimeType = selectedMimeType
+                            )
+                            documents = repository.getDocuments()
+                            selectedTempFile = null
+                            docNameText = ""
+                            labelsText = ""
+                            isPinned = false
+                            isTemporary = false
+                            isLocked = false
+                            pendingPinAction = null
+                            Toast.makeText(context, if (isHebrew) "🔒 נשמר וננעל בארכיון!" else "🔒 Filed & encrypted in Cabinet!", Toast.LENGTH_SHORT).show()
+                            currentScreen = AppScreen.FILE_CABINET
+                            triggerSync(silent = true)
+                        }
+
+                        is PinAction.ChangePinFromSettings -> {
+                            if (oldPin == null) {
+                                repository.setLockPin(pin)
+                                pendingPinAction = null
+                                Toast.makeText(context, if (isHebrew) "🔒 הקוד נשמר" else "🔒 PIN saved", Toast.LENGTH_SHORT).show()
+                            } else {
+                                repository.changeLockPin(oldPin, pin).fold(
+                                    onSuccess = { count ->
+                                        documents = repository.getDocuments()
+                                        pendingPinAction = null
+                                        if (count > 0) triggerSync(silent = true)
+                                        Toast.makeText(context, if (isHebrew) "🔒 הקוד שונה ($count קבצים עודכנו)" else "🔒 PIN changed ($count files re-encrypted)", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onFailure = { err ->
+                                        onError(err.message ?: "Failed to change PIN")
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PinCodeDialog(
+    isSetupMode: Boolean,
+    isChangeMode: Boolean,
+    isHebrew: Boolean,
+    onDismiss: () -> Unit,
+    onVerifyCurrentPin: (String) -> Boolean,
+    onSubmitPin: (oldPin: String?, pin: String, onError: (String) -> Unit) -> Unit
+) {
+    // stage: 0 = verify current (change mode), 1 = enter pin / new pin, 2 = confirm new pin
+    var stage by remember(isSetupMode, isChangeMode) {
+        mutableStateOf(if (isChangeMode) 0 else 1)
+    }
+    var verifiedOldPin by remember { mutableStateOf<String?>(null) }
+    var firstPin by remember { mutableStateOf("") }
+    var currentInput by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isBusy by remember { mutableStateOf(false) }
+
+    val title = when (stage) {
+        0 -> if (isHebrew) "הזן קוד נוכחי" else "Enter Current PIN"
+        1 -> when {
+            isChangeMode -> if (isHebrew) "הזן קוד חדש (4 ספרות)" else "Enter New 4-Digit PIN"
+            isSetupMode -> if (isHebrew) "צור קוד נעילה (4 ספרות)" else "Create 4-Digit PIN"
+            else -> if (isHebrew) "הזן קוד (4 ספרות)" else "Enter 4-Digit PIN"
+        }
+        else -> if (isHebrew) "אשר את הקוד החדש" else "Confirm 4-Digit PIN"
+    }
+
+    fun handleDigit(d: Char) {
+        if (isBusy || currentInput.length >= 4) return
+        errorMsg = null
+        val updated = currentInput + d
+        currentInput = updated
+        if (updated.length < 4) return
+
+        when (stage) {
+            0 -> {
+                if (onVerifyCurrentPin(updated)) {
+                    verifiedOldPin = updated
+                    currentInput = ""
+                    stage = 1
+                } else {
+                    currentInput = ""
+                    errorMsg = if (isHebrew) "קוד נוכחי שגוי" else "Incorrect current PIN"
+                }
+            }
+            1 -> {
+                if (isSetupMode || isChangeMode) {
+                    firstPin = updated
+                    currentInput = ""
+                    stage = 2
+                } else {
+                    isBusy = true
+                    onSubmitPin(null, updated) { err ->
+                        isBusy = false
+                        currentInput = ""
+                        errorMsg = err
+                    }
+                }
+            }
+            else -> {
+                if (updated != firstPin) {
+                    currentInput = ""
+                    errorMsg = if (isHebrew) "הקודים אינם תואמים" else "PINs do not match"
+                } else {
+                    isBusy = true
+                    onSubmitPin(verifiedOldPin, updated) { err ->
+                        isBusy = false
+                        currentInput = ""
+                        errorMsg = err
+                    }
+                }
+            }
+        }
+    }
+
+    BasicAlertDialog(
+        onDismissRequest = { if (!isBusy) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        val dialogDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density = dialogDensity.density, fontScale = 1.0f),
+            LocalLayoutDirection provides LayoutDirection.Ltr
+        ) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = CardWhite,
+                shadowElevation = 8.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(SoftBlueBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = LockBlue, modifier = Modifier.size(24.dp))
+                    }
+
+                    Text(
+                        text = title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Black,
+                        color = TextDark,
+                        textAlign = TextAlign.Center
+                    )
+
+                    // 4 PIN Dots
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(4) { idx ->
+                            val filled = idx < currentInput.length
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(if (filled) LockBlue else Color.Transparent)
+                                    .border(2.dp, if (filled) LockBlue else TextSubtle.copy(alpha = 0.4f), CircleShape)
+                            )
+                        }
+                    }
+
+                    if (!errorMsg.isNullOrBlank()) {
+                        Text(
+                            text = errorMsg!!,
+                            color = RoseRed,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    } else if (isBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = LockBlue, strokeWidth = 2.5.dp)
+                    } else {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    // Numeric Keypad
+                    val rows = listOf(
+                        listOf("1", "2", "3"),
+                        listOf("4", "5", "6"),
+                        listOf("7", "8", "9"),
+                        listOf("C", "0", "⌫")
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rows.forEach { row ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                row.forEach { key ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .clickable(enabled = !isBusy) {
+                                                when (key) {
+                                                    "C" -> { currentInput = ""; errorMsg = null }
+                                                    "⌫" -> if (currentInput.isNotEmpty()) currentInput = currentInput.dropLast(1)
+                                                    else -> handleDigit(key[0])
+                                                }
+                                            },
+                                        shape = CircleShape,
+                                        color = SurfaceRaised
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = key,
+                                                fontSize = if (key == "C" || key == "⌫") 16.sp else 20.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (key == "C") RoseRed else TextDark
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = onDismiss,
+                        enabled = !isBusy
+                    ) {
+                        Text(if (isHebrew) "ביטול" else "Cancel", color = TextSubtle, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun openResolvedFile(context: Context, file: File, mimeType: String, forceChooser: Boolean = false) {
+    try {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (forceChooser) {
+            val chooserIntent = Intent.createChooser(intent, "Open with...").apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooserIntent)
+        } else {
+            context.startActivity(intent)
+        }
+    } catch (e: Exception) {
+        Toast.makeText(context, "No app found to open this file", Toast.LENGTH_SHORT).show()
+    }
+}
+
+fun shareResolvedFile(context: Context, file: File, docName: String, docNotes: String, mimeType: String) {
+    try {
+        if (!file.exists()) {
+            Toast.makeText(context, "File not found locally to share", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val ext = VaultRepository.extFromMimeOrPath(mimeType, file.name)
+        val cleanBase = VaultRepository.sanitizeFileBaseName(docName, ext)
+        val desiredName = "$cleanBase.$ext"
+        val shareFile = if (file.name == desiredName) {
+            file
+        } else {
+            val stageRoot = File(context.cacheDir, "share_staging")
+            val stageDir = File(stageRoot, "${System.currentTimeMillis()}_${System.nanoTime() % 100000}").apply { mkdirs() }
+            val staged = File(stageDir, desiredName)
+            file.copyTo(staged, overwrite = true)
+            staged
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", shareFile)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, docName)
+            putExtra(Intent.EXTRA_TEXT, "$docName\n$docNotes")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share Document"))
+    } catch (e: Exception) {
+        Toast.makeText(context, "Could not share file", Toast.LENGTH_SHORT).show()
+    }
+}
+
+fun downloadResolvedFile(context: Context, srcFile: File, docName: String, mimeType: String) {
+    try {
+        if (!srcFile.exists() || srcFile.length() == 0L) {
+            Toast.makeText(context, "File not found on device to download", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val ext = VaultRepository.extFromMimeOrPath(mimeType, srcFile.name)
+        val safeName = VaultRepository.sanitizeFileBaseName(docName, ext)
+        val displayName = "$safeName.$ext"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                resolver.openOutputStream(uri)?.use { out ->
+                    srcFile.inputStream().use { it.copyTo(out) }
+                }
+                Toast.makeText(context, "Saved to Downloads: $displayName 📥", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(context, "Failed to create download entry", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            downloadsDir.mkdirs()
+            var destFile = File(downloadsDir, displayName)
+            var counter = 2
+            while (destFile.exists()) {
+                destFile = File(downloadsDir, "$safeName ($counter).$ext")
+                counter++
+            }
+            srcFile.copyTo(destFile, overwrite = true)
+            Toast.makeText(context, "Saved to Downloads: ${destFile.name} 📥", Toast.LENGTH_LONG).show()
+        }
+    } catch (e: Exception) {
+        Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -3195,88 +4099,18 @@ suspend fun openDocumentFile(context: Context, doc: VaultDocument, repository: V
             return
         }
 
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, doc.mimeType)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        if (forceChooser) {
-            val chooserIntent = Intent.createChooser(intent, "Open with...").apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooserIntent)
-        } else {
-            // Direct launch so Android uses default or shows choice if not set
-            context.startActivity(intent)
-        }
+        openResolvedFile(context, file, doc.mimeType, forceChooser)
     } catch (e: Exception) {
         Toast.makeText(context, "No app found to open this file", Toast.LENGTH_SHORT).show()
     }
 }
 
 fun shareDocumentFile(context: Context, doc: VaultDocument) {
-    try {
-        val file = File(doc.filePath)
-        if (!file.exists()) {
-            Toast.makeText(context, "File not found locally to share", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = doc.mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, doc.name)
-            putExtra(Intent.EXTRA_TEXT, "${doc.name}\n${doc.notes}")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        // For sharing, Android system share sheet is standard
-        context.startActivity(Intent.createChooser(intent, "Share Document"))
-    } catch (e: Exception) {
-        Toast.makeText(context, "Could not share file", Toast.LENGTH_SHORT).show()
-    }
+    shareResolvedFile(context, File(doc.filePath), doc.name, doc.notes, doc.mimeType)
 }
 
 fun downloadDocumentToStorage(context: Context, doc: VaultDocument) {
-    try {
-        val srcFile = File(doc.filePath)
-        if (!srcFile.exists() || srcFile.length() == 0L) {
-            Toast.makeText(context, "File not found on device to download", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val ext = srcFile.extension.ifEmpty { if (doc.mimeType.contains("pdf")) "pdf" else "jpg" }
-        val safeName = (doc.name.ifBlank { "VaultDocument" }).replace(Regex("[^a-zA-Z0-9\\u0590-\\u05FF_-]"), "_")
-        val displayName = "${safeName}_${System.currentTimeMillis()}.$ext"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-                put(MediaStore.MediaColumns.MIME_TYPE, doc.mimeType)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            if (uri != null) {
-                resolver.openOutputStream(uri)?.use { out ->
-                    srcFile.inputStream().use { it.copyTo(out) }
-                }
-                Toast.makeText(context, "Saved to Downloads: $displayName 📥", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(context, "Failed to create download entry", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            downloadsDir.mkdirs()
-            val destFile = File(downloadsDir, displayName)
-            srcFile.copyTo(destFile, overwrite = true)
-            Toast.makeText(context, "Saved to Downloads: $displayName 📥", Toast.LENGTH_LONG).show()
-        }
-    } catch (e: Exception) {
-        Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
-    }
+    downloadResolvedFile(context, File(doc.filePath), doc.name, doc.mimeType)
 }
 
 private fun handleIncomingShare(

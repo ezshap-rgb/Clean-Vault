@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "project_name": "Clean Filing",
+  "platform": "android",
+  "revision": 2,
+  "creative_brief": {
+    "path": "00_Creative_Brief.md",
+    "status": "AGREED",
+    "revision": 2,
+    "core_message": "Clean Filing makes you the calm, relaxed person sitting right beside the person frustrated and lost in camera rolls, chats, and loose paper—keeping scans, invites, codes, passports, and bank PDFs organized and PIN-protected offline or across devices.",
+    "narrative_approaches": [
+      "scenario-driven",
+      "problem-solution"
+    ],
+    "visual_style": "Deep-indigo framing (#1E1B4B) around luminous claymorphic purple/amber/blue mobile captures (#F4F2FA / #7C3AED / #FFB703 / #2563EB), with dark-studio (#070913) Desktop sync proof and clean Plus Jakarta Sans typography.",
+    "voice_profile": "Professional male English narration",
+    "emotional_tone": "Aspirational calm right beside everyday frustration—wanting to be the person who finishes in seconds and relaxes",
+    "emphasized_features": [
+      "Tactile 3-drawer cabinet (IN, Essentials, Files + Temporary & Locked subdrawers)",
+      "Instant checkout PDF scan, incoming Share-to-App, and fresh Quick Note",
+      "Temporary drawer for short-term invites and events",
+      "4-digit PIN & CFENC1 AES-256-GCM Locked files offline and across quick actions",
+      "Cross-device Google Drive & Desktop sync with Local Only privacy"
+    ],
+    "excluded_features": [
+      "Google Cloud OAuth & developer build setup",
+      "Personal user emails, tokens, and live notifications"
+    ]
+  },
+  "storyboard_approval": {
+    "status": "APPROVED",
+    "revision": 2,
+    "approved_by": "User",
+    "approved_at": "2026-11-30"
+  },
+  "format": {
+    "aspect_ratio": "9:16",
+    "width_px": 1080,
+    "height_px": 1920,
+    "slide_width_inches": 7.5,
+    "slide_height_inches": 13.333,
+    "target_duration_sec": 180,
+    "min_duration_sec": 165,
+    "max_duration_sec": 195,
+    "min_words": 330,
+    "max_words": 390
+  },
+  "branding": {
+    "background_hex": "#1E1B4B",
+    "surface_hex": "#2B2560",
+    "accent_hex": "#8B5CF6",
+    "text_primary_hex": "#F8FAFC",
+    "text_muted_hex": "#DDD6FE",
+    "font_family": "Plus Jakarta Sans"
+  },
+  "scenes": [
+    {
+      "scene_id": "S01",
+      "title": "Same Moment, Two People: Be the Calm One",
+      "purpose": "Opening hook contrasting someone frustrated and lost beside Sam finishing in seconds and relaxing.",
+      "duration_sec": 12,
+      "visual_type": "designed_slide",
+      "asset_path": "",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Same moment. Two people.",
+        "Be the calm one."
+      ],
+      "speaker_notes": "Same afternoon. Same receipt, same wedding invite, same flight. Next to someone frustrated and lost, Sam finishes in seconds and relaxes. Which one do you want to be?",
+      "production_cues": "Fade in subtle instrumental music at 12%; deep-indigo intro card with purple accent bar and 0.5s beat before S02.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S02",
+      "title": "Meet Clean Filing: One Tactile Cabinet",
+      "purpose": "Orient new viewers to the 3-drawer cabinet home (IN, Essentials, Files) and bottom Temporary and Locked subdrawers.",
+      "duration_sec": 14,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S02_home_cabinet.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Three drawers. Zero nested folders.",
+        "IN · Essentials · Files · Temporary · Locked"
+      ],
+      "speaker_notes": "Sam uses Clean Filing, a tactile three-drawer cabinet for scans, files, and notes. IN brings items in, Essentials holds priorities, and Files stores everything, with Temporary and Locked subdrawers below.",
+      "production_cues": "Portrait framing of Home cabinet; subtle pointer highlights over IN, Essentials, Files, hourglass subdrawer, and lock subdrawer.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S03",
+      "title": "Scenario 1A: Getting the Receipt at Checkout",
+      "purpose": "Contrast pocketing paper against scanning/filing a receipt as PDF with warranty tags in seconds.",
+      "duration_sec": 15,
+      "visual_type": "recording_placeholder",
+      "asset_path": "04_Screen_Recordings/S03_scan_receipt.mp4",
+      "placeholder_still_path": "03_Screenshots/S03_scan_receipt_still.png",
+      "on_screen_text": [
+        "Checkout Receipt",
+        "Scan as PDF · Label & File in seconds"
+      ],
+      "speaker_notes": "At checkout, both receive the same receipt. Alex shoves paper into a pocket and forgets. Sam taps IN, scans to PDF in seconds, adds a warranty label, and taps File to Cabinet.",
+      "production_cues": "Replace still placeholder with S03_scan_receipt.mp4 in Google Vids; capture IN PDF flow for Coffee Maker Warranty Receipt.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S04",
+      "title": "Scenario 1B: Finding the Warranty Months Later",
+      "purpose": "Contrast Alex stressed guessing dates in Google Photos against Sam calmly finding the exact warranty and moving on.",
+      "duration_sec": 14,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S04_search_warranty.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Months Later: Warranty Check",
+        "Type once — zero stress"
+      ],
+      "speaker_notes": "Months later, the coffee maker breaks. While Alex scrolls through Google Photos, stressed and guessing the purchase date, Sam types coffee into File Cabinet, finds it immediately, and moves on.",
+      "production_cues": "Show File Cabinet search bar with coffee query and matched warranty receipt card.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S05",
+      "title": "Scenario 2A: Sharing a Wedding Invite Straight In",
+      "purpose": "Demonstrate instant Share-to-App filing paired with Mark as Temporary when an invitation arrives.",
+      "duration_sec": 16,
+      "visual_type": "recording_placeholder",
+      "asset_path": "04_Screen_Recordings/S05_share_temp_invite.mp4",
+      "placeholder_still_path": "03_Screenshots/S05_share_temp_invite_still.png",
+      "on_screen_text": [
+        "Wedding Invite Arrives",
+        "Share straight in · Mark as Temporary"
+      ],
+      "speaker_notes": "Next, both get a wedding invitation on chat. Alex leaves it buried in conversation history. Sam taps Share directly into Clean Filing, switches on Mark as Temporary, and files it cleanly.",
+      "production_cues": "Replace still placeholder with S05_share_temp_invite.mp4; show Share intent receiving invite, toggling Mark as Temporary, and filing.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S06",
+      "title": "Scenario 2B: Wedding Day — Calm Setup vs. WhatsApp Scramble",
+      "purpose": "Contrast Alex frantically scrolling WhatsApp against Sam calmly opening Temporary Files and enjoying the moment.",
+      "duration_sec": 14,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S06_temporary_drawer.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Wedding Day Lookup",
+        "Calm in one tap"
+      ],
+      "speaker_notes": "On wedding day, Alex frantically scrolls WhatsApp trying to remember who even sent the invite. Sam taps Temporary Files once, opens the invite calmly, and enjoys the moment.",
+      "production_cues": "Show Temporary screen with Maya & Sam Wedding Invite card ready immediately.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S07",
+      "title": "Scenario 3: Security Codes Without Scrap Paper",
+      "purpose": "Show fresh empty Quick Note plus Lock with 4-Digit PIN replacing lost paper scraps.",
+      "duration_sec": 16,
+      "visual_type": "recording_placeholder",
+      "asset_path": "04_Screen_Recordings/S07_quick_note_lock.mp4",
+      "placeholder_still_path": "03_Screenshots/S07_quick_note_lock_still.png",
+      "on_screen_text": [
+        "Security & Gate Codes",
+        "Fresh Quick Note · 4-Digit PIN Lock"
+      ],
+      "speaker_notes": "When a gate or security code arrives, Alex scribbles it on scrap paper that disappears. Sam opens a fresh Quick Note, writes the code, toggles Lock with four-digit PIN, and saves it safely.",
+      "production_cues": "Replace still placeholder with S07_quick_note_lock.mp4; start with empty Quick Note dialog, enter demo code, lock with PIN.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S08",
+      "title": "Scenario 4: Passport Details Offline on the Plane",
+      "purpose": "Contrast Alex digging flustered through bags/photos mid-flight with Sam unlocking offline and leaning back relaxed.",
+      "duration_sec": 16,
+      "visual_type": "recording_placeholder",
+      "asset_path": "04_Screen_Recordings/S08_locked_passport_pin.mp4",
+      "placeholder_still_path": "03_Screenshots/S08_locked_passport_pin_still.png",
+      "on_screen_text": [
+        "Mid-Flight · Zero Signal",
+        "One PIN — and lean back relaxed"
+      ],
+      "speaker_notes": "On a flight with zero signal, arrival forms come out. While Alex digs flustered through bags and photos, Sam unlocks the passport offline with one PIN and leans back relaxed.",
+      "production_cues": "Replace still placeholder with S08_locked_passport_pin.mp4; show airplane/offline state opening Locked drawer and entering PIN 4289.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S09",
+      "title": "Every Quick Action Protected by PIN",
+      "purpose": "Highlight that locked file titles stay searchable while Open, Download, Share, Edit, Unlock, and Delete all require PIN verification.",
+      "duration_sec": 14,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S09_locked_card_actions.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Visible Title · PIN-Locked Contents",
+        "Open, Download, Share, Edit & Delete gated"
+      ],
+      "speaker_notes": "Every locked document stays searchable by title, yet nobody can open, download, share, edit, unlock, or delete it without your four-digit PIN.",
+      "production_cues": "Show locked card action icons paired with the 4-digit PIN modal.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S10",
+      "title": "Scenario 5: Bank Papers on Your Computer",
+      "purpose": "Contrast unlocked computer PDFs against Clean Filing Desktop synced with client-side CFENC1 encryption on Google Drive.",
+      "duration_sec": 17,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S10_desktop_locked_bank.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "At Your Computer",
+        "Client-side encrypted on Drive & Desktop"
+      ],
+      "speaker_notes": "Back home, Alex leaves bank statements unlocked on a computer. Sam opens Clean Filing on desktop, synced through Google Drive, where locked files stay client-side encrypted before ever leaving the device.",
+      "production_cues": "Portrait-cropped clean capture of index.html showing Bank Statement 2026 locked in dark studio theme.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S11",
+      "title": "Offline-First or Synced Your Way",
+      "purpose": "Briefly cover Local Only offline mode, optional Google Drive & partner sync across Android/iOS/Desktop, and EN/HE language toggle.",
+      "duration_sec": 16,
+      "visual_type": "screenshot",
+      "asset_path": "03_Screenshots/S11_settings_backup.png",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Your Rules",
+        "Local Only · Optional Drive · EN & HE"
+      ],
+      "speaker_notes": "Keep everything strictly offline in Local Only mode, or connect your private or partner-shared Google Drive across Android, iOS, and desktop, in English or Hebrew.",
+      "production_cues": "Clean Settings & Cloud Backup capture in Local Only state with zero real emails exposed.",
+      "status": "READY",
+      "missing_reason": ""
+    },
+    {
+      "scene_id": "S12",
+      "title": "Be the Calm One in Every Room",
+      "purpose": "Land the aspirational payoff aligned with the opening hook: be calm and ready beside the scramble.",
+      "duration_sec": 16,
+      "visual_type": "designed_slide",
+      "asset_path": "",
+      "placeholder_still_path": "",
+      "on_screen_text": [
+        "Be the calm one.",
+        "Clean Filing — File Once, Relax"
+      ],
+      "speaker_notes": "Be the person who is calm and ready, right beside the scramble. Scan it, note it, share it, or lock it in Clean Filing, file once, and relax.",
+      "production_cues": "Closing brand card with Clean Filing icon and clean 1.5s instrumental fade-out.",
+      "status": "READY",
+      "missing_reason": ""
+    }
+  ]
+}

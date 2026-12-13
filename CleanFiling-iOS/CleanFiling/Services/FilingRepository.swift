@@ -26,7 +26,54 @@ final class FilingRepository: ObservableObject {
         static let googleEmail = "CLEAN_FILING_GOOGLE_EMAIL"
         static let googleFolderId = "CLEAN_FILING_FOLDER_ID"
         static let ownerEmail = "CLEAN_FILING_OWNER_EMAIL"
+        static let pinSalt = "CLEAN_FILING_PIN_SALT"
+        static let pinHash = "CLEAN_FILING_PIN_HASH"
         static let syncPrefix = "CLEAN_FILING_SYNC_"
+    }
+
+    func hasLockPin() -> Bool {
+        guard let hash = defaults.string(forKey: Keys.pinHash), !hash.isEmpty else { return false }
+        return true
+    }
+
+    func setLockPin(_ pin: String) throws {
+        let salt = try LockCrypto.generateSaltBase64()
+        let hash = try LockCrypto.hashPin(pin, saltBase64: salt)
+        defaults.set(salt, forKey: Keys.pinSalt)
+        defaults.set(hash, forKey: Keys.pinHash)
+    }
+
+    func verifyLockPin(_ pin: String) -> Bool {
+        guard
+            let salt = defaults.string(forKey: Keys.pinSalt),
+            let expected = defaults.string(forKey: Keys.pinHash)
+        else { return false }
+        return LockCrypto.verifyPinHash(pin, saltBase64: salt, expectedHash: expected)
+    }
+
+    func changeLockPin(oldPin: String, newPin: String) async throws -> Int {
+        if hasLockPin() && !verifyLockPin(oldPin) {
+            throw LockCryptoError.incorrectPin
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        var reEncryptedCount = 0
+        var updated = documents
+
+        for i in updated.indices where updated[i].isLocked {
+            let url = fileURL(for: updated[i])
+            if FileManager.default.fileExists(atPath: url.path) && LockCrypto.isEncryptedFile(at: url) {
+                try LockCrypto.decryptFileInPlace(at: url, pin: oldPin)
+                try LockCrypto.encryptFileInPlace(at: url, pin: newPin)
+                updated[i].isSynced = false
+                updated[i].contentPending = true
+                updated[i].lastModified = now
+                reEncryptedCount += 1
+            }
+        }
+
+        try setLockPin(newPin)
+        saveDocuments(updated)
+        return reEncryptedCount
     }
 
     var hasCloudConnection: Bool {
@@ -205,14 +252,19 @@ final class FilingRepository: ObservableObject {
         notes: String,
         isPinned: Bool,
         isTemporary: Bool = false,
+        isLocked: Bool = false,
+        lockPin: String? = nil,
         sourceURL: URL,
         mimeType: String
     ) throws -> FilingDocument {
         let ext = sourceURL.pathExtension.isEmpty
             ? (mimeType.contains("pdf") ? "pdf" : (mimeType.contains("text") ? "txt" : "jpg"))
             : sourceURL.pathExtension
-        let targetFileName = "Filing_\(UUID().uuidString).\(ext)"
-        let targetURL = docsDir.appendingPathComponent(targetFileName)
+        let resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Document \(DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short))"
+            : name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetURL = buildUniqueFileURL(baseName: resolvedName, ext: ext)
+        let targetFileName = targetURL.lastPathComponent
 
         let accessing = sourceURL.startAccessingSecurityScopedResource()
         defer {
@@ -223,10 +275,11 @@ final class FilingRepository: ObservableObject {
         }
         try FileManager.default.copyItem(at: sourceURL, to: targetURL)
 
+        if isLocked, let lockPin, !lockPin.isEmpty {
+            try LockCrypto.encryptFileInPlace(at: targetURL, pin: lockPin)
+        }
+
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        let resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? targetURL.deletingPathExtension().lastPathComponent
-            : name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let doc = FilingDocument(
             name: resolvedName,
@@ -235,6 +288,7 @@ final class FilingRepository: ObservableObject {
             mimeType: mimeType,
             isPinned: isPinned,
             isTemporary: isTemporary,
+            isLocked: isLocked,
             timestamp: now,
             isSynced: false,
             lastModified: now
@@ -298,7 +352,10 @@ final class FilingRepository: ObservableObject {
         let updated = documents.map { doc -> FilingDocument in
             guard doc.id == docId else { return doc }
             var copy = doc
-            if !cleanName.isEmpty { copy.name = cleanName }
+            if !cleanName.isEmpty {
+                copy.name = cleanName
+                renameLocalFileIfExists(for: &copy, newName: cleanName)
+            }
             copy.notes = cleanNotes
             copy.isSynced = false
             copy.lastModified = now
@@ -312,14 +369,36 @@ final class FilingRepository: ObservableObject {
         return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
     }
 
-    func updateNote(docId: String, name: String, notes: String, newContent: String) {
+    func readNoteText(for doc: FilingDocument, pin: String) async throws -> String {
+        var docCopy = doc
+        let url = try await ensureLocalFile(for: &docCopy)
+        if doc.isLocked || LockCrypto.isEncryptedFile(at: url) {
+            let enc = try Data(contentsOf: url)
+            let plain = try LockCrypto.decrypt(enc, pin: pin)
+            if !hasLockPin() { try? setLockPin(pin) }
+            return String(data: plain, encoding: .utf8) ?? ""
+        }
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    func updateNote(docId: String, name: String, notes: String, newContent: String, lockPin: String? = nil) {
         guard let index = documents.firstIndex(where: { $0.id == docId }) else { return }
         var target = documents[index]
         let url = fileURL(for: target)
-        try? newContent.write(to: url, atomically: true, encoding: .utf8)
+        if target.isLocked, let lockPin, !lockPin.isEmpty {
+            let plainData = Data(newContent.utf8)
+            if let encrypted = try? LockCrypto.encrypt(plainData, pin: lockPin) {
+                try? encrypted.write(to: url, options: .atomic)
+            }
+        } else {
+            try? newContent.write(to: url, atomically: true, encoding: .utf8)
+        }
 
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !cleanName.isEmpty { target.name = cleanName }
+        if !cleanName.isEmpty {
+            target.name = cleanName
+            renameLocalFileIfExists(for: &target, newName: cleanName)
+        }
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         target.isSynced = false
         target.contentPending = true
@@ -330,6 +409,144 @@ final class FilingRepository: ObservableObject {
         saveDocuments(copy)
     }
 
+    func isEffectivelyLocked(_ doc: FilingDocument) -> Bool {
+        doc.isLocked || LockCrypto.isEncryptedFile(at: fileURL(for: doc))
+    }
+
+    func lockDocument(docId: String, pin: String) async throws {
+        guard let index = documents.firstIndex(where: { $0.id == docId }) else {
+            throw LockCryptoError.fileNotFound
+        }
+        var target = documents[index]
+        let url = try await ensureLocalFile(for: &target)
+        try LockCrypto.encryptFileInPlace(at: url, pin: pin)
+        if !hasLockPin() { try setLockPin(pin) }
+
+        target.isLocked = true
+        target.isSynced = false
+        target.contentPending = true
+        target.lastModified = Int64(Date().timeIntervalSince1970 * 1000)
+
+        var copy = documents
+        copy[index] = target
+        saveDocuments(copy)
+    }
+
+    func unlockDocument(docId: String, pin: String) async throws {
+        guard let index = documents.firstIndex(where: { $0.id == docId }) else {
+            throw LockCryptoError.fileNotFound
+        }
+        var target = documents[index]
+        let url = try await ensureLocalFile(for: &target)
+        if LockCrypto.isEncryptedFile(at: url) {
+            try LockCrypto.decryptFileInPlace(at: url, pin: pin)
+        } else if hasLockPin() && !verifyLockPin(pin) {
+            throw LockCryptoError.incorrectPin
+        }
+        if !hasLockPin() { try? setLockPin(pin) }
+
+        target.isLocked = false
+        target.isSynced = false
+        target.contentPending = true
+        target.lastModified = Int64(Date().timeIntervalSince1970 * 1000)
+
+        var copy = documents
+        copy[index] = target
+        saveDocuments(copy)
+    }
+
+    func prepareDecryptedTempFile(for doc: FilingDocument, pin: String) async throws -> URL {
+        var docCopy = doc
+        let url = try await ensureLocalFile(for: &docCopy)
+        let tempURL = try LockCrypto.decryptToTempFile(sourceURL: url, doc: docCopy, pin: pin)
+        if !hasLockPin() { try? setLockPin(pin) }
+        return tempURL
+    }
+
+    private func ensureLocalFile(for doc: inout FilingDocument) async throws -> URL {
+        let local = fileURL(for: doc)
+        if FileManager.default.fileExists(atPath: local.path) {
+            return local
+        }
+        guard hasCloudConnection, let driveId = doc.driveFileId, !driveId.isEmpty else {
+            throw LockCryptoError.fileNotFound
+        }
+        let token = try await authManager.freshAccessToken()
+        let ext = resolvedExtension(for: doc.mimeType, fallbackFileName: doc.fileName)
+        let destURL: URL
+        let targetName: String
+        if doc.fileName.isEmpty {
+            destURL = buildUniqueFileURL(baseName: doc.name, ext: ext)
+            targetName = destURL.lastPathComponent
+        } else {
+            targetName = doc.fileName
+            destURL = docsDir.appendingPathComponent(targetName)
+        }
+        try await driveService.downloadFile(token: token, fileId: driveId, destURL: destURL)
+        doc.fileName = targetName
+        if let idx = documents.firstIndex(where: { $0.id == doc.id }) {
+            var copy = documents
+            copy[idx].fileName = targetName
+            saveDocuments(copy)
+        }
+        return destURL
+    }
+
+    func prepareShareURL(for doc: FilingDocument) -> URL? {
+        let localURL = fileURL(for: doc)
+        guard FileManager.default.fileExists(atPath: localURL.path) else { return nil }
+        let ext = resolvedExtension(for: doc.mimeType, fallbackFileName: doc.fileName)
+        let desiredName = FilenameSanitizer.withExtension(doc.name, ext: ext)
+        if localURL.lastPathComponent == desiredName {
+            return localURL
+        }
+        let stageRoot = FileManager.default.temporaryDirectory.appendingPathComponent("share_staging", isDirectory: true)
+        let stageDir = stageRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: stageDir, withIntermediateDirectories: true)
+            let stagedURL = stageDir.appendingPathComponent(desiredName)
+            try FileManager.default.copyItem(at: localURL, to: stagedURL)
+            return stagedURL
+        } catch {
+            return localURL
+        }
+    }
+
+    private func resolvedExtension(for mime: String, fallbackFileName: String) -> String {
+        let fromName = (fallbackFileName as NSString).pathExtension.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !fromName.isEmpty { return fromName }
+        return extensionForMime(mime)
+    }
+
+    private func buildUniqueFileURL(baseName: String, ext: String, excluding currentURL: URL? = nil) -> URL {
+        let cleanExt = ext.trimmingCharacters(in: CharacterSet(charactersIn: ".")).isEmpty ? "bin" : ext.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let safeBase = FilenameSanitizer.sanitizeFileBaseName(baseName, ext: cleanExt)
+        var candidate = docsDir.appendingPathComponent("\(safeBase).\(cleanExt)")
+        if !FileManager.default.fileExists(atPath: candidate.path) || (currentURL != nil && candidate.path == currentURL!.path) {
+            return candidate
+        }
+        var counter = 2
+        while FileManager.default.fileExists(atPath: candidate.path) && (currentURL == nil || candidate.path != currentURL!.path) {
+            candidate = docsDir.appendingPathComponent("\(safeBase) (\(counter)).\(cleanExt)")
+            counter += 1
+        }
+        return candidate
+    }
+
+    private func renameLocalFileIfExists(for doc: inout FilingDocument, newName: String) {
+        let oldURL = fileURL(for: doc)
+        guard !doc.fileName.isEmpty, FileManager.default.fileExists(atPath: oldURL.path) else { return }
+        let ext = resolvedExtension(for: doc.mimeType, fallbackFileName: doc.fileName)
+        let targetURL = buildUniqueFileURL(baseName: newName, ext: ext, excluding: oldURL)
+        guard targetURL.path != oldURL.path else { return }
+        do {
+            try FileManager.default.moveItem(at: oldURL, to: targetURL)
+            doc.fileName = targetURL.lastPathComponent
+        } catch {
+            // Keep existing fileName if move fails
+        }
+    }
+
     // MARK: - Trash Operations
 
     func moveToTrash(docId: String) async -> Bool {
@@ -338,8 +555,10 @@ final class FilingRepository: ObservableObject {
         // Ensure recoverable local file exists before removing remote copy on next sync
         if !fileExists(for: current), let fileId = current.driveFileId, hasCloudConnection {
             if let token = try? await authManager.freshAccessToken() {
-                let targetName = current.fileName.isEmpty ? "Filing_\(UUID().uuidString).bin" : current.fileName
-                let destURL = docsDir.appendingPathComponent(targetName)
+                let ext = resolvedExtension(for: current.mimeType, fallbackFileName: current.fileName)
+                let destURL = current.fileName.isEmpty
+                    ? buildUniqueFileURL(baseName: current.name, ext: ext)
+                    : docsDir.appendingPathComponent(current.fileName)
                 try? await driveService.downloadFile(token: token, fileId: fileId, destURL: destURL)
             }
         }
@@ -459,6 +678,9 @@ final class FilingRepository: ObservableObject {
                 let propNotes = props["notes"] ?? rDesc
                 let propPinned = (props["isPinned"] ?? "false").lowercased() == "true"
                 let propTemp = (props["isTemporary"] ?? "false").lowercased() == "true"
+                let propLocked = (props["isLocked"] ?? "false").lowercased() == "true"
+                let origMime = (props["origMimeType"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let resolvedMime = origMime.isEmpty ? rMime : origMime
                 let remoteTimestamp = parseTimestamp(rf.createdTime, fallback: rf.modifiedTime)
 
                 if let existingIndex = localList.firstIndex(where: {
@@ -467,10 +689,10 @@ final class FilingRepository: ObservableObject {
                     var existing = localList[existingIndex]
 
                     if !fileExists(for: existing) {
-                        let ext = extensionForMime(rMime)
-                        let fallbackFile = existing.fileName.isEmpty ? "doc.\(ext)" : existing.fileName
-                        let targetName = "Filing_\(Int64(Date().timeIntervalSince1970 * 1000))_\(fallbackFile)"
-                        let targetURL = docsDir.appendingPathComponent(targetName)
+                        let ext = resolvedExtension(for: resolvedMime, fallbackFileName: existing.fileName)
+                        let preferredBase = existing.name.isEmpty ? stripExtension(existing.fileName) : existing.name
+                        let targetURL = buildUniqueFileURL(baseName: preferredBase, ext: ext)
+                        let targetName = targetURL.lastPathComponent
                         do {
                             try await driveService.downloadFile(token: token, fileId: fId, destURL: targetURL)
                             existing.fileName = targetName
@@ -483,6 +705,7 @@ final class FilingRepository: ObservableObject {
                     let hasUnsyncedLocalEdits = !existing.isSynced
                     let finalPinned = hasUnsyncedLocalEdits ? existing.isPinned : propPinned
                     let finalTemp = hasUnsyncedLocalEdits ? existing.isTemporary : propTemp
+                    let finalLocked = hasUnsyncedLocalEdits ? existing.isLocked : propLocked
                     // Note: "vaultName" is read/written strictly for cross-platform interoperability with Android & Web.
                     let propVaultName = (props["vaultName"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     let remoteName: String = {
@@ -495,17 +718,19 @@ final class FilingRepository: ObservableObject {
                     let finalNotes = hasUnsyncedLocalEdits ? existing.notes : propNotes
 
                     var metadataSynced = true
-                    if hasUnsyncedLocalEdits && !(finalName == remoteName && finalNotes == propNotes && finalPinned == propPinned && finalTemp == propTemp) {
+                    if hasUnsyncedLocalEdits && !(finalName == remoteName && finalNotes == propNotes && finalPinned == propPinned && finalTemp == propTemp && finalLocked == propLocked) {
                         do {
                             try await driveService.updateFileProperties(
                                 token: token,
                                 fileId: fId,
-                                name: finalName,
+                                name: FilenameSanitizer.withExtension(finalName, ext: resolvedExtension(for: existing.mimeType, fallbackFileName: existing.fileName)),
                                 properties: [
                                     "vaultName": finalName,
                                     "notes": finalNotes,
                                     "isPinned": finalPinned ? "true" : "false",
-                                    "isTemporary": finalTemp ? "true" : "false"
+                                    "isTemporary": finalTemp ? "true" : "false",
+                                    "isLocked": finalLocked ? "true" : "false",
+                                    "origMimeType": existing.mimeType
                                 ]
                             )
                         } catch {
@@ -522,7 +747,7 @@ final class FilingRepository: ObservableObject {
                                     token: token,
                                     fileId: fId,
                                     fileURL: localURL,
-                                    mimeType: existing.mimeType
+                                    mimeType: finalLocked ? "application/octet-stream" : existing.mimeType
                                 )
                             } catch {
                                 contentSynced = false
@@ -540,6 +765,10 @@ final class FilingRepository: ObservableObject {
                     existing.notes = finalNotes
                     existing.isPinned = finalPinned
                     existing.isTemporary = finalTemp
+                    existing.isLocked = finalLocked
+                    if !hasUnsyncedLocalEdits && !origMime.isEmpty {
+                        existing.mimeType = resolvedMime
+                    }
                     existing.driveFileId = fId
                     existing.driveFileUrl = rUrl
                     existing.isSynced = metadataSynced && contentSynced
@@ -547,11 +776,11 @@ final class FilingRepository: ObservableObject {
                     if remoteTimestamp > 0 { existing.timestamp = remoteTimestamp }
                     localList[existingIndex] = existing
                 } else {
-                    let ext = extensionForMime(rMime)
-                    let safeRemote = FilenameSanitizer.sanitizeNoteTitle(stripExtension(rName))
-                    let safeFileBase = safeRemote.isEmpty ? "doc" : safeRemote
-                    let targetName = "Filing_\(Int64(Date().timeIntervalSince1970 * 1000))_\(safeFileBase).\(ext)"
-                    let targetURL = docsDir.appendingPathComponent(targetName)
+                    let propVaultName = (props["vaultName"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let displayName = propVaultName.isEmpty ? stripExtension(rName) : propVaultName
+                    let ext = resolvedExtension(for: resolvedMime, fallbackFileName: rName)
+                    let targetURL = buildUniqueFileURL(baseName: displayName, ext: ext)
+                    let targetName = targetURL.lastPathComponent
 
                     var finalFileName = targetName
                     var syncedOk = true
@@ -564,17 +793,15 @@ final class FilingRepository: ObservableObject {
                         failedIds.insert(propDocId)
                     }
 
-                    let propVaultName = (props["vaultName"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    let displayName = propVaultName.isEmpty ? stripExtension(rName) : propVaultName
-
                     let newDoc = FilingDocument(
                         id: propDocId,
                         name: displayName,
                         notes: propNotes,
                         fileName: finalFileName,
-                        mimeType: rMime,
+                        mimeType: resolvedMime,
                         isPinned: propPinned,
                         isTemporary: propTemp,
+                        isLocked: propLocked,
                         timestamp: remoteTimestamp,
                         driveFileId: fId,
                         driveFileUrl: rUrl,
@@ -612,7 +839,8 @@ final class FilingRepository: ObservableObject {
                                 mimeType: doc.mimeType,
                                 docId: doc.id,
                                 isPinned: doc.isPinned,
-                                isTemporary: doc.isTemporary
+                                isTemporary: doc.isTemporary,
+                                isLocked: doc.isLocked
                             )
                             doc.driveFileId = fId
                             doc.driveFileUrl = link
@@ -676,6 +904,7 @@ final class FilingRepository: ObservableObject {
                 if winner.isSynced != loser.isSynced {
                     merged.isPinned = !winner.isSynced ? winner.isPinned : loser.isPinned
                     merged.isTemporary = !winner.isSynced ? winner.isTemporary : loser.isTemporary
+                    merged.isLocked = !winner.isSynced ? winner.isLocked : loser.isLocked
                 }
                 merged.driveFileId = winner.driveFileId ?? loser.driveFileId
                 merged.driveFileUrl = winner.driveFileUrl ?? loser.driveFileUrl

@@ -9,11 +9,13 @@ struct CabinetView: View {
     let onOpenDoc: (FilingDocument) -> Void
     let onShareDoc: (FilingDocument) -> Void
     let onEditDoc: (FilingDocument) -> Void
+    let onToggleLock: (FilingDocument) -> Void
     let onDeleteDoc: (FilingDocument) -> Void
 
     @State private var searchQuery = ""
     @State private var filterPinnedOnly = false
     @State private var filterTempOnly = false
+    @State private var filterLockedOnly = false
 
     private var s: AppStrings { lang.strings }
 
@@ -25,7 +27,8 @@ struct CabinetView: View {
                 doc.notes.localizedCaseInsensitiveContains(q)
             let matchesPinned = !filterPinnedOnly || doc.isPinned
             let matchesTemp = !filterTempOnly || doc.isTemporary
-            return matchesSearch && matchesPinned && matchesTemp
+            let matchesLocked = !filterLockedOnly || doc.isLocked
+            return matchesSearch && matchesPinned && matchesTemp && matchesLocked
         }
     }
 
@@ -117,7 +120,10 @@ struct CabinetView: View {
                 HStack(spacing: 8) {
                     Button(action: {
                         filterPinnedOnly.toggle()
-                        if filterPinnedOnly { filterTempOnly = false }
+                        if filterPinnedOnly {
+                            filterTempOnly = false
+                            filterLockedOnly = false
+                        }
                     }) {
                         HStack(spacing: 4) {
                             Image(systemName: "pin.fill")
@@ -137,7 +143,10 @@ struct CabinetView: View {
 
                     Button(action: {
                         filterTempOnly.toggle()
-                        if filterTempOnly { filterPinnedOnly = false }
+                        if filterTempOnly {
+                            filterPinnedOnly = false
+                            filterLockedOnly = false
+                        }
                     }) {
                         HStack(spacing: 4) {
                             Image(systemName: "hourglass.bottomhalf.filled")
@@ -150,6 +159,29 @@ struct CabinetView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(filterTempOnly ? CleanFilingTheme.softAmberBg : CleanFilingTheme.cardWhite)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: Color.black.opacity(0.04), radius: 4, x: 0, y: 2)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: {
+                        filterLockedOnly.toggle()
+                        if filterLockedOnly {
+                            filterPinnedOnly = false
+                            filterTempOnly = false
+                        }
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 13))
+                                .foregroundColor(filterLockedOnly ? CleanFilingTheme.lockBlue : CleanFilingTheme.textSubtle.opacity(0.5))
+                            Text(s.lockedFilterPill)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(filterLockedOnly ? CleanFilingTheme.lockBlue : CleanFilingTheme.textSubtle)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(filterLockedOnly ? CleanFilingTheme.softBlueBg : CleanFilingTheme.cardWhite)
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .shadow(color: Color.black.opacity(0.04), radius: 4, x: 0, y: 2)
                     }
@@ -187,6 +219,7 @@ struct CabinetView: View {
                                         Task { await repo.syncWithCloud(silent: true) }
                                     }
                                 },
+                                onToggleLock: { onToggleLock(doc) },
                                 onDelete: { onDeleteDoc(doc) }
                             )
                         }

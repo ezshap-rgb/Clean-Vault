@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clean-filing-v13';
+const CACHE_NAME = 'clean-filing-v18';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

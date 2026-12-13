@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +12,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+      navigator.serviceWorker.getRegistrations().then(function (registrations) {
         for (let registration of registrations) { registration.unregister(); }
       });
     }
@@ -20,7 +21,9 @@
   <!-- Google Fonts: Plus Jakarta Sans, Heebo (Hebrew) & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet">
 
   <style>
     :root {
@@ -61,7 +64,7 @@
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      background-image: 
+      background-image:
         radial-gradient(circle at 50% -20%, rgba(92, 79, 238, 0.15) 0%, transparent 60%),
         radial-gradient(circle at 100% 40%, rgba(168, 22, 223, 0.08) 0%, transparent 50%);
       background-attachment: fixed;
@@ -113,11 +116,12 @@
       flex-direction: row;
     }
 
-    body[dir="rtl"] .pinned-scroll-bar {
+    body[dir="rtl"] .cabinet-tabs {
       direction: rtl;
     }
 
-    input, textarea {
+    input,
+    textarea {
       unicode-bidi: plaintext;
     }
 
@@ -216,7 +220,9 @@
     }
 
     @keyframes spin {
-      100% { transform: rotate(360deg); }
+      100% {
+        transform: rotate(360deg);
+      }
     }
 
     /* Dashboard Layout */
@@ -276,7 +282,8 @@
       gap: 8px;
     }
 
-    .drop-zone:hover, .drop-zone.dragover {
+    .drop-zone:hover,
+    .drop-zone.dragover {
       border-color: var(--accent);
       background: rgba(92, 79, 238, 0.08);
     }
@@ -325,7 +332,8 @@
       letter-spacing: 0.04em;
     }
 
-    .text-input, .text-area {
+    .text-input,
+    .text-area {
       width: 100%;
       padding: 10px 12px;
       background: var(--surface);
@@ -343,7 +351,8 @@
       min-height: 80px;
     }
 
-    .text-input:focus, .text-area:focus {
+    .text-input:focus,
+    .text-area:focus {
       border-color: var(--accent);
     }
 
@@ -375,6 +384,11 @@
     .btn-temp-toggle.active {
       background: rgba(245, 158, 11, 0.2);
       border-color: var(--amber);
+    }
+
+    .btn-lock-toggle.active {
+      background: rgba(37, 99, 235, 0.24);
+      border-color: #3B82F6;
     }
 
     .btn-primary {
@@ -461,33 +475,63 @@
       font-family: inherit;
     }
 
-    /* Pinned Essentials Bar */
-    .pinned-scroll-bar {
-      display: flex;
+    /* Cabinet Category Filter Tabs (Pinned, Temporary, Locked) */
+    .cabinet-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
     }
 
-    .pinned-pill {
+    .cabinet-tab {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      background: rgba(225, 29, 72, 0.12);
-      border: 1px solid rgba(225, 29, 72, 0.35);
-      border-radius: var(--radius-pill);
-      padding: 5px 12px;
-      font-size: 0.78rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 0.82rem;
       font-weight: 700;
-      color: #FDA4AF;
-      white-space: nowrap;
+      font-family: inherit;
+      color: var(--text-muted);
       cursor: pointer;
       transition: all 0.2s;
+      white-space: nowrap;
+      min-width: 0;
     }
 
-    .pinned-pill:hover {
-      background: rgba(225, 29, 72, 0.22);
+    .cabinet-tab:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-highlight);
+      color: var(--text-main);
+    }
+
+    .cabinet-tab .tab-count {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+    }
+
+    .cabinet-tab.active-pinned {
+      background: rgba(225, 29, 72, 0.18);
       border-color: var(--red-pin);
+      color: #FDA4AF;
+    }
+
+    .cabinet-tab.active-temp {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--amber);
+      color: #FCD34D;
+    }
+
+    .cabinet-tab.active-locked {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: #3B82F6;
+      color: #93C5FD;
     }
 
     /* Documents Grid */
@@ -524,6 +568,11 @@
     .doc-card.temporary {
       border-color: rgba(245, 158, 11, 0.45);
       background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, var(--surface) 100%);
+    }
+
+    .doc-card.locked {
+      border-color: rgba(59, 130, 246, 0.5);
+      background: linear-gradient(180deg, rgba(37, 99, 235, 0.09) 0%, var(--surface) 100%);
     }
 
     .doc-header {
@@ -644,6 +693,79 @@
       color: var(--amber);
       border-color: rgba(245, 158, 11, 0.45);
       background: rgba(245, 158, 11, 0.14);
+    }
+
+    .btn-action-icon.lock-btn {
+      color: #60A5FA;
+      border-color: rgba(59, 130, 246, 0.45);
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    /* 4-Digit PIN Modal Keypad */
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 6px 0 4px;
+    }
+
+    .pin-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid var(--text-faint);
+      background: transparent;
+      transition: all 0.15s;
+    }
+
+    .pin-dot.filled {
+      border-color: #3B82F6;
+      background: #3B82F6;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
+    }
+
+    .pin-error {
+      min-height: 18px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--rose);
+      text-align: center;
+    }
+
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 12px;
+      justify-content: center;
+      direction: ltr;
+      margin: 4px auto 8px;
+    }
+
+    .pin-key {
+      width: 68px;
+      height: 54px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-main);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .pin-key:hover {
+      background: var(--surface-hover);
+      border-color: #3B82F6;
+    }
+
+    .pin-key.clear {
+      color: var(--rose);
+      font-size: 0.95rem;
     }
 
     .btn-action-icon.delete:hover {
@@ -787,6 +909,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <!-- Header -->
@@ -805,7 +928,8 @@
 
       <div class="header-actions">
         <!-- Language toggle button -->
-        <button id="btnLangToggle" class="btn-icon" title="Switch Language / החלף שפה" style="width: auto; padding: 0 12px; font-size: 0.82rem; font-weight: 700; gap: 4px;">
+        <button id="btnLangToggle" class="btn-icon" title="Switch Language / החלף שפה"
+          style="width: auto; padding: 0 12px; font-size: 0.82rem; font-weight: 700; gap: 4px;">
           <span id="langToggleLabel">🇮🇱 עברית</span>
         </button>
 
@@ -816,16 +940,20 @@
 
         <!-- Sync button -->
         <button id="btnSync" class="btn-icon" title="Sync with Google Drive">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
           </svg>
         </button>
 
         <!-- Settings button -->
         <button id="btnSettings" class="btn-icon" title="Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
           </svg>
         </button>
       </div>
@@ -843,33 +971,41 @@
         <input type="file" id="fileInput" style="display: none;" accept="image/*,application/pdf,.doc,.docx,.txt">
 
         <div id="dropZone" class="drop-zone">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <div class="drop-zone-text"><strong id="lblDropStrong">Drag & drop file</strong> <span id="lblDropSub">or click to browse</span></div>
-          <div id="lblDropHint" style="font-size: 0.72rem; color: var(--text-faint);">Photos, PDFs, Word docs, Notes</div>
+          <div class="drop-zone-text"><strong id="lblDropStrong">Drag & drop file</strong> <span id="lblDropSub">or
+              click to browse</span></div>
+          <div id="lblDropHint" style="font-size: 0.72rem; color: var(--text-faint);">Photos, PDFs, Word docs, Notes
+          </div>
         </div>
 
         <div id="filePreview" class="file-preview">
-          <span id="filePreviewName" style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700;"></span>
-          <button id="btnClearFile" style="background: none; border: none; color: var(--rose); cursor: pointer; font-weight: bold;">✕</button>
+          <span id="filePreviewName"
+            style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700;"></span>
+          <button id="btnClearFile"
+            style="background: none; border: none; color: var(--rose); cursor: pointer; font-weight: bold;">✕</button>
         </div>
 
         <div class="input-group">
           <label id="lblDocName" class="input-label">Document Name</label>
-          <input type="text" id="inputDocName" class="text-input" placeholder="e.g. Health Insurance, Car Repair..." dir="auto">
+          <input type="text" id="inputDocName" class="text-input" placeholder="e.g. Health Insurance, Car Repair..."
+            dir="auto">
         </div>
 
         <div class="input-group">
           <label id="lblLabels" class="input-label">Labels / Tags</label>
-          <input type="text" id="inputLabels" class="text-input" placeholder="e.g. taxes, medical, receipts..." dir="auto">
+          <input type="text" id="inputLabels" class="text-input" placeholder="e.g. taxes, medical, receipts..."
+            dir="auto">
         </div>
 
         <div class="intake-actions">
           <button id="btnPinToggle" class="btn-pin-toggle" title="Pin to Essentials">📌</button>
           <button id="btnTempToggle" class="btn-pin-toggle btn-temp-toggle" title="Mark as Temporary">⏳</button>
+          <button id="btnLockToggle" class="btn-pin-toggle btn-lock-toggle" title="Lock with 4-Digit PIN">🔒</button>
           <button id="btnSaveToVault" class="btn-primary" disabled>
             File to Cabinet 🗄️
           </button>
@@ -885,17 +1021,33 @@
 
         <div class="cabinet-controls">
           <div class="search-bar-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="cabinetSearch" class="search-input" placeholder="Filter by name or labels..." dir="auto">
-            <button id="btnFilterPinned" class="btn-action-icon" title="Filter Pinned Only" style="border: none; background: transparent; opacity: 0.5;">📌</button>
-            <button id="btnFilterTemp" class="btn-action-icon" title="Filter Temporary Only" style="border: none; background: transparent; opacity: 0.5;">⏳</button>
+            <input type="text" id="cabinetSearch" class="search-input" placeholder="Filter by name or labels..."
+              dir="auto">
           </div>
 
-          <!-- Pinned Bar -->
-          <div id="pinnedBar" class="pinned-scroll-bar" style="display: none;"></div>
+          <!-- Category Filter Tabs -->
+          <div id="cabinetTabs" class="cabinet-tabs" role="tablist">
+            <button type="button" id="tabPinned" class="cabinet-tab" aria-pressed="false">
+              <span>📌</span>
+              <span id="lblTabPinned">Pinned</span>
+              <span id="countTabPinned" class="tab-count">0</span>
+            </button>
+            <button type="button" id="tabTemp" class="cabinet-tab" aria-pressed="false">
+              <span>⏳</span>
+              <span id="lblTabTemp">Temporary</span>
+              <span id="countTabTemp" class="tab-count">0</span>
+            </button>
+            <button type="button" id="tabLocked" class="cabinet-tab" aria-pressed="false">
+              <span>🔒</span>
+              <span id="lblTabLocked">Locked</span>
+              <span id="countTabLocked" class="tab-count">0</span>
+            </button>
+          </div>
         </div>
 
         <!-- Documents Grid -->
@@ -904,7 +1056,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
             </svg>
-            <div id="lblEmptyCabinet">No documents found. Connect Google Drive in Settings ⚙️ or file a document offline above!</div>
+            <div id="lblEmptyCabinet">No documents found. Connect Google Drive in Settings ⚙️ or file a document offline
+              above!</div>
           </div>
         </div>
       </div>
@@ -923,34 +1076,51 @@
       <div class="modal-section">
         <div id="lblDriveSecTitle" class="modal-section-title">☁️ Google Drive Direct Cabinet</div>
         <div id="lblDriveSecDesc" class="modal-section-desc">
-          Direct Google Drive synchronization without third-party servers. All documents sync to the <strong>Clean Filing</strong> folder.
+          Direct Google Drive synchronization without third-party servers. All documents sync to the <strong>Clean
+            Filing</strong> folder.
         </div>
 
-        <div id="fileProtocolWarning" style="display: none; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); color: var(--amber); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; line-height: 1.4;">
-          ⚠️ <strong>File Protocol Detected:</strong> Google Sign-In cannot authenticate on <code>file:///</code> paths. Please launch via <strong>start-desktop.bat</strong> (runs on <code>http://localhost:8080</code>) or GitHub Pages.
+        <div id="fileProtocolWarning"
+          style="display: none; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); color: var(--amber); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; line-height: 1.4;">
+          ⚠️ <strong>File Protocol Detected:</strong> Google Sign-In cannot authenticate on <code>file:///</code> paths.
+          Please launch via <strong>start-desktop.bat</strong> (runs on <code>http://localhost:8080</code>) or GitHub
+          Pages.
         </div>
 
-        <div id="syncErrorBanner" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--rose); color: var(--rose); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; line-height: 1.45;"></div>
+        <div id="syncErrorBanner"
+          style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--rose); color: var(--rose); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; line-height: 1.45;">
+        </div>
 
         <div id="googleAuthStatus" style="font-size: 0.8rem; font-weight: 700; color: var(--emerald); display: none;">
           ✓ Signed in to Google Drive
         </div>
 
-        <div class="input-group" style="background: rgba(92, 79, 238, 0.08); padding: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(92, 79, 238, 0.3);">
-          <label id="lblClientId" class="input-label" style="color: #A5B4FC; font-size: 0.82rem;">🔑 Google Web OAuth Client ID</label>
-          <input type="text" id="inputGoogleClientId" class="text-input" style="font-size: 0.85rem; font-weight: 600; background: var(--surface-card);" placeholder="e.g. 162565165888-xxx.apps.googleusercontent.com">
-          <div id="lblClientIdHelp" style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; margin-top: 4px;">
-            Copy the full Client ID from Google Cloud Console (type <strong>Web application</strong>). Must end with <code>.apps.googleusercontent.com</code>.
+        <div class="input-group"
+          style="background: rgba(92, 79, 238, 0.08); padding: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(92, 79, 238, 0.3);">
+          <label id="lblClientId" class="input-label" style="color: #A5B4FC; font-size: 0.82rem;">🔑 Google Web OAuth
+            Client ID</label>
+          <input type="text" id="inputGoogleClientId" class="text-input"
+            style="font-size: 0.85rem; font-weight: 600; background: var(--surface-card);"
+            placeholder="e.g. 162565165888-xxx.apps.googleusercontent.com">
+          <div id="lblClientIdHelp"
+            style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; margin-top: 4px;">
+            Copy the full Client ID from Google Cloud Console (type <strong>Web application</strong>). Must end with
+            <code>.apps.googleusercontent.com</code>.
           </div>
-          <div style="margin-top: 6px; padding: 8px 10px; background: rgba(0,0,0,0.3); border-radius: 6px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5;">
+          <div
+            style="margin-top: 6px; padding: 8px 10px; background: rgba(0,0,0,0.3); border-radius: 6px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5;">
             <div>🌐 <strong id="lblOriginHeader">Authorized JavaScript Origin:</strong></div>
-            <code id="currentOriginLabel" style="color: #38BDF8; font-weight: 700; user-select: all; display: block; margin: 2px 0 6px;"></code>
+            <code id="currentOriginLabel"
+              style="color: #38BDF8; font-weight: 700; user-select: all; display: block; margin: 2px 0 6px;"></code>
             <div>🔗 <strong id="lblRedirectHeader">Authorized Redirect URI:</strong></div>
-            <code id="currentRedirectUriLabel" style="color: #38BDF8; font-weight: 700; user-select: all; display: block; margin: 2px 0 6px;"></code>
-            <div id="lblOriginHelp" style="color: #94A3B8; font-size: 0.7rem;">In Google Cloud Console -> <strong>Clean Filing Shared Cabinet</strong>, add both of the above values to their respective sections.</div>
+            <code id="currentRedirectUriLabel"
+              style="color: #38BDF8; font-weight: 700; user-select: all; display: block; margin: 2px 0 6px;"></code>
+            <div id="lblOriginHelp" style="color: #94A3B8; font-size: 0.7rem;">In Google Cloud Console -> <strong>Clean
+                Filing Shared Cabinet</strong>, add both of the above values to their respective sections.</div>
           </div>
           <div style="margin-top: 6px;">
-            <a id="lblOpenConsoleLink" href="https://console.cloud.google.com/apis/credentials" target="_blank" style="font-size: 0.74rem; color: #818CF8; text-decoration: underline;">
+            <a id="lblOpenConsoleLink" href="https://console.cloud.google.com/apis/credentials" target="_blank"
+              style="font-size: 0.74rem; color: #818CF8; text-decoration: underline;">
               ⚙️ Open Google Cloud Console Credentials
             </a>
           </div>
@@ -958,20 +1128,24 @@
 
         <div class="input-group">
           <label id="lblFolderId" class="input-label">Drive Folder ID (Auto-detected or Paste from Drive URL)</label>
-          <input type="text" id="inputFolderId" class="text-input" style="font-size: 0.8rem;" placeholder="Leave empty for auto-detect or paste folder ID">
+          <input type="text" id="inputFolderId" class="text-input" style="font-size: 0.8rem;"
+            placeholder="Leave empty for auto-detect or paste folder ID">
         </div>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
           <button id="btnGoogleSignIn" class="btn-primary" style="height: 38px; font-size: 0.82rem;">
             <span>🔑</span> Sign in (Popup)
           </button>
-          <button id="btnGoogleRedirectSignIn" class="btn-secondary" style="height: 38px; font-size: 0.82rem; border-color: var(--accent); color: #A5B4FC;" title="Direct full-page redirect (bypass popup blocker and extensions)">
+          <button id="btnGoogleRedirectSignIn" class="btn-secondary"
+            style="height: 38px; font-size: 0.82rem; border-color: var(--accent); color: #A5B4FC;"
+            title="Direct full-page redirect (bypass popup blocker and extensions)">
             <span>🌐</span> Sign in (Redirect Mode)
           </button>
           <button id="btnTestDrive" class="btn-secondary" style="height: 38px; font-size: 0.82rem;">
             🔍 Test Connection
           </button>
-          <button id="btnGoogleDisconnect" class="btn-secondary" style="height: 38px; color: var(--rose); display: none;">
+          <button id="btnGoogleDisconnect" class="btn-secondary"
+            style="height: 38px; color: var(--rose); display: none;">
             Disconnect
           </button>
         </div>
@@ -981,14 +1155,18 @@
       <div class="modal-section">
         <div id="lblOwnerSecTitle" class="modal-section-title">📂 Cabinet Source / Owner (Optional)</div>
         <div id="lblOwnerSecDesc" class="modal-section-desc">
-          Leave blank to use your own private cabinet. If a partner shared their cabinet with you, enter their Gmail address below to bind directly to theirs.
+          Leave blank to use your own private cabinet. If a partner shared their cabinet with you, enter their Gmail
+          address below to bind directly to theirs.
         </div>
         <div class="input-group">
-          <input type="email" id="inputCabinetOwner" class="text-input" placeholder="Owner's Gmail (e.g. owner@gmail.com)" dir="auto">
+          <input type="email" id="inputCabinetOwner" class="text-input"
+            placeholder="Owner's Gmail (e.g. owner@gmail.com)" dir="auto">
         </div>
         <div id="ownerBindNotice" style="display: none; font-size: 0.75rem; color: var(--emerald); font-weight: 600;">
           <span id="lblOwnerBindPrefix">Connecting to partner cabinet: </span><span id="ownerBindEmail"></span>
-          <button id="btnResetOwner" style="background: none; border: none; color: var(--rose); cursor: pointer; text-decoration: underline; margin-left: 6px;">Reset to Mine</button>
+          <button id="btnResetOwner"
+            style="background: none; border: none; color: var(--rose); cursor: pointer; text-decoration: underline; margin-left: 6px;">Reset
+            to Mine</button>
         </div>
       </div>
 
@@ -996,19 +1174,41 @@
       <div class="modal-section">
         <div id="lblPartnerSecTitle" class="modal-section-title">🤝 Share Cabinet with Partner / Wife</div>
         <div id="lblPartnerSecDesc" class="modal-section-desc">
-          Grant your partner access directly by entering their Google email. Access is granted silently in the background (no Google emails sent). They just enter your email under 'Cabinet Source / Owner' on their device to sync!
+          Grant your partner access directly by entering their Google email. Access is granted silently in the
+          background (no Google emails sent). They just enter your email under 'Cabinet Source / Owner' on their device
+          to sync!
         </div>
         <div style="display: flex; gap: 8px;">
-          <input type="email" id="inputPartnerEmail" class="text-input" style="flex: 1;" placeholder="Partner's Gmail (e.g. spouse@gmail.com)" dir="auto">
-          <button id="btnGrantPartnerAccess" class="btn-primary" style="flex: 0 0 auto; height: 38px; padding: 0 16px; background: var(--emerald);">
+          <input type="email" id="inputPartnerEmail" class="text-input" style="flex: 1;"
+            placeholder="Partner's Gmail (e.g. spouse@gmail.com)" dir="auto">
+          <button id="btnGrantPartnerAccess" class="btn-primary"
+            style="flex: 0 0 auto; height: 38px; padding: 0 16px; background: var(--emerald);">
             Grant Access 🤝
+          </button>
+        </div>
+      </div>
+
+      <!-- Section: 4-Digit Lock PIN -->
+      <div class="modal-section">
+        <div id="lblPinSecTitle" class="modal-section-title">🔒 Locked Files PIN (4-Digit)</div>
+        <div id="lblPinSecDesc" class="modal-section-desc">
+          Files locked with a 4-digit PIN are encrypted with AES-256-GCM before saving locally or to Google Drive.
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <span id="pinStatusLabel" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Not set
+            yet</span>
+          <button id="btnManagePin" class="btn-primary"
+            style="flex: 0 0 auto; height: 36px; padding: 0 16px; background: #2563EB;">
+            Set PIN 🔒
           </button>
         </div>
       </div>
 
       <!-- Actions -->
       <div class="modal-actions" style="flex-wrap: wrap; justify-content: space-between;">
-        <button id="btnClearCache" class="btn-secondary" style="color: var(--amber); border-color: rgba(245, 158, 11, 0.4);" title="Wipe local browser cache and reload fresh from Google Drive">
+        <button id="btnClearCache" class="btn-secondary"
+          style="color: var(--amber); border-color: rgba(245, 158, 11, 0.4);"
+          title="Wipe local browser cache and reload fresh from Google Drive">
           Clear Cache & Force Sync
         </button>
         <button id="btnSaveSettings" class="btn-primary" style="flex: 0 0 auto; padding: 0 24px;">
@@ -1028,17 +1228,20 @@
 
       <div class="input-group">
         <label id="lblNoteTitle" class="input-label">Note Title</label>
-        <input type="text" id="noteTitleInput" class="text-input" placeholder="e.g. Gate code, Policy #, Shopping list..." dir="auto">
+        <input type="text" id="noteTitleInput" class="text-input"
+          placeholder="e.g. Gate code, Policy #, Shopping list..." dir="auto">
       </div>
 
       <div class="input-group">
         <label id="lblNoteBody" class="input-label">Note Body</label>
-        <textarea id="noteBodyInput" class="text-area" rows="6" placeholder="Type your note here..." dir="auto"></textarea>
+        <textarea id="noteBodyInput" class="text-area" rows="6" placeholder="Type your note here..."
+          dir="auto"></textarea>
       </div>
 
       <div class="input-group">
         <label id="lblNoteLabels" class="input-label">Labels / Tags</label>
-        <input type="text" id="noteLabelsInput" class="text-input" placeholder="e.g. urgent, home, reminder..." dir="auto">
+        <input type="text" id="noteLabelsInput" class="text-input" placeholder="e.g. urgent, home, reminder..."
+          dir="auto">
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0;">
@@ -1047,7 +1250,13 @@
       </div>
       <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0;">
         <span id="lblNoteTemp" style="font-size: 0.85rem; font-weight: 700;">Mark as Temporary</span>
-        <button id="btnNoteTempToggle" class="btn-pin-toggle btn-temp-toggle" style="width: 36px; height: 36px;">⏳</button>
+        <button id="btnNoteTempToggle" class="btn-pin-toggle btn-temp-toggle"
+          style="width: 36px; height: 36px;">⏳</button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0;">
+        <span id="lblNoteLock" style="font-size: 0.85rem; font-weight: 700;">Lock with 4-Digit PIN</span>
+        <button id="btnNoteLockToggle" class="btn-pin-toggle btn-lock-toggle"
+          style="width: 36px; height: 36px;">🔒</button>
       </div>
 
       <div class="modal-actions">
@@ -1085,6 +1294,44 @@
     </div>
   </div>
 
+  <!-- 4-Digit PIN Modal -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 360px; text-align: center; gap: 14px;">
+      <div class="modal-header" style="justify-content: center; position: relative;">
+        <h3 id="pinModalTitle" class="modal-title" style="justify-content: center;">🔒 Enter 4-Digit PIN</h3>
+        <button id="btnClosePinModal" class="btn-close" style="position: absolute; right: 0;">✕</button>
+      </div>
+
+      <div id="pinDots" class="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <div id="pinErrorMsg" class="pin-error"></div>
+
+      <div id="pinKeypad" class="pin-keypad">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" class="pin-key clear" data-action="clear">C</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" class="pin-key" data-action="back">⌫</button>
+      </div>
+
+      <div class="modal-actions" style="justify-content: center; margin-top: 0;">
+        <button id="btnCancelPinModal" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast"></div>
 
@@ -1106,6 +1353,7 @@
         labelsPlaceholder: 'e.g. taxes, medical, receipts...',
         pinEssentials: 'Pin to Essentials',
         markTemporary: 'Mark as Temporary',
+        lockWithPin: 'Lock with 4-Digit PIN',
         fileToCabinet: 'File to Cabinet 🗄️',
         filingBtn: 'Filing...',
         cabinetTitle: 'File Cabinet',
@@ -1113,7 +1361,11 @@
         searchPlaceholder: 'Filter by name or labels...',
         filterPinnedOnly: '📌 Pinned Only',
         filterTempOnly: '⏳ Temporary Only',
+        filterLockedOnly: '🔒 Locked Only',
         filterAll: '📁 All Documents',
+        tabPinned: 'Pinned',
+        tabTemp: 'Temporary',
+        tabLocked: 'Locked',
         emptyCabinet: 'No documents in cabinet. File one on the left or sync Google Drive!',
         noMatching: 'No matching documents found.',
         btnOpen: 'Open',
@@ -1156,6 +1408,13 @@
         noteLabelsPlaceholder: 'e.g. urgent, home, reminder...',
         pinToEssentialsLabel: 'Pin to Essentials',
         markTemporaryLabel: 'Mark as Temporary',
+        lockWithPinLabel: 'Lock with 4-Digit PIN',
+        pinSectionTitle: '🔒 Locked Files PIN (4-Digit)',
+        pinSectionDesc: 'Files locked with a 4-digit PIN are encrypted with AES-256-GCM before saving locally or to Google Drive.',
+        pinStatusSet: '✓ PIN Configured (Encrypted locally & on Drive)',
+        pinStatusUnset: 'Not set yet',
+        pinSetBtn: 'Set PIN 🔒',
+        pinChangeBtn: 'Change PIN 🔒',
         btnCancel: 'Cancel',
         btnSaveNote: 'Save Note 🗄️',
         renameModalTitle: 'Rename & Edit Labels',
@@ -1188,6 +1447,7 @@
         labelsPlaceholder: 'לדוגמה: מיסים, רפואי, קבלות...',
         pinEssentials: 'נעץ לחשובים',
         markTemporary: 'סמן כזמני',
+        lockWithPin: 'נעל עם קוד (4 ספרות)',
         fileToCabinet: 'תייק לארכיון 🗄️',
         filingBtn: 'מתייק...',
         cabinetTitle: 'ארכיון מסמכים',
@@ -1195,7 +1455,11 @@
         searchPlaceholder: 'חיפוש לפי שם או תגיות...',
         filterPinnedOnly: '📌 חשובים בלבד',
         filterTempOnly: '⏳ זמניים בלבד',
+        filterLockedOnly: '🔒 נעולים בלבד',
         filterAll: '📁 כל המסמכים',
+        tabPinned: 'חשובים',
+        tabTemp: 'זמניים',
+        tabLocked: 'נעולים',
         emptyCabinet: 'אין מסמכים בארכיון. תייק מסמך משמאל או סנכרן עם Google Drive!',
         noMatching: 'לא נמצאו מסמכים תואמים.',
         btnOpen: 'פתח',
@@ -1238,6 +1502,13 @@
         noteLabelsPlaceholder: 'לדוגמה: דחוף, בית, תזכורת...',
         pinToEssentialsLabel: 'נעץ לחשובים',
         markTemporaryLabel: 'סמן כזמני',
+        lockWithPinLabel: 'נעל עם קוד (4 ספרות)',
+        pinSectionTitle: '🔒 קוד נעילה (4 ספרות)',
+        pinSectionDesc: 'קבצים נעולים מוצפנים בהצפנת AES-256-GCM לפני שמירה במחשב או ב-Google Drive.',
+        pinStatusSet: '✓ קוד מוגדר (מוצפן מקומית וב-Drive)',
+        pinStatusUnset: 'לא הוגדר עדיין',
+        pinSetBtn: 'הגדר קוד 🔒',
+        pinChangeBtn: 'שנה קוד 🔒',
         btnCancel: 'ביטול',
         btnSaveNote: 'שמור פתק 🗄️',
         renameModalTitle: 'שינוי שם ועריכת תגיות',
@@ -1265,17 +1536,43 @@
       folderId: localStorage.getItem('CLEAN_FILING_FOLDER_ID') || '',
       cabinetOwnerEmail: localStorage.getItem('CLEAN_FILING_OWNER_EMAIL') || '',
       documents: JSON.parse(localStorage.getItem('CLEAN_FILING_DOCS') || '[]'),
+      deletedIds: JSON.parse(localStorage.getItem('CLEAN_FILING_DELETED_IDS') || '[]'),
+      folderIdVerified: false,
       selectedFile: null,
       selectedMimeType: '',
       selectedBase64: '',
       isIntakePinned: false,
       isIntakeTemp: false,
+      isIntakeLocked: false,
       isNotePinned: false,
       isNoteTemp: false,
+      isNoteLocked: false,
       isSyncing: false,
+      syncQueued: false,
       filterPinnedOnly: false,
-      filterTempOnly: false
+      filterTempOnly: false,
+      filterLockedOnly: false
     };
+
+    function persistDocuments() {
+      try {
+        localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+        return true;
+      } catch (err) {
+        console.warn('Could not persist CLEAN_FILING_DOCS to localStorage:', err);
+        return false;
+      }
+    }
+
+    function persistDeletedIds() {
+      try {
+        localStorage.setItem('CLEAN_FILING_DELETED_IDS', JSON.stringify(state.deletedIds));
+        return true;
+      } catch (err) {
+        console.warn('Could not persist CLEAN_FILING_DELETED_IDS to localStorage:', err);
+        return false;
+      }
+    }
 
     // DOM Elements
     const btnLangToggle = document.getElementById('btnLangToggle');
@@ -1296,14 +1593,18 @@
     const inputLabels = document.getElementById('inputLabels');
     const btnPinToggle = document.getElementById('btnPinToggle');
     const btnTempToggle = document.getElementById('btnTempToggle');
+    const btnLockToggle = document.getElementById('btnLockToggle');
     const btnSaveToVault = document.getElementById('btnSaveToVault');
 
     // Cabinet elements
     const cabinetSearch = document.getElementById('cabinetSearch');
-    const btnFilterPinned = document.getElementById('btnFilterPinned');
-    const btnFilterTemp = document.getElementById('btnFilterTemp');
+    const tabPinned = document.getElementById('tabPinned');
+    const tabTemp = document.getElementById('tabTemp');
+    const tabLocked = document.getElementById('tabLocked');
+    const countTabPinned = document.getElementById('countTabPinned');
+    const countTabTemp = document.getElementById('countTabTemp');
+    const countTabLocked = document.getElementById('countTabLocked');
     const docCountBadge = document.getElementById('docCountBadge');
-    const pinnedBar = document.getElementById('pinnedBar');
     const documentsContainer = document.getElementById('documentsContainer');
 
     // Settings modal elements
@@ -1340,9 +1641,304 @@
     const noteLabelsInput = document.getElementById('noteLabelsInput');
     const btnNotePinToggle = document.getElementById('btnNotePinToggle');
     const btnNoteTempToggle = document.getElementById('btnNoteTempToggle');
+    const btnNoteLockToggle = document.getElementById('btnNoteLockToggle');
     const btnSaveNote = document.getElementById('btnSaveNote');
 
+    const btnManagePin = document.getElementById('btnManagePin');
+    const pinStatusLabel = document.getElementById('pinStatusLabel');
     const toast = document.getElementById('toast');
+
+    // Web Crypto (PBKDF2-HMAC-SHA256 100k + AES-256-GCM CFENC1 envelope, cross-platform with Android & iOS)
+    const LockCryptoWeb = {
+      MAGIC: new Uint8Array([0x43, 0x46, 0x45, 0x4E, 0x43, 0x31]), // "CFENC1"
+      SALT_LEN: 16,
+      IV_LEN: 12,
+      HEADER_LEN: 34,
+      ITERATIONS: 100000,
+
+      u8ToBase64(u8) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < u8.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      },
+
+      base64ToU8(b64) {
+        const bin = atob(b64);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        return u8;
+      },
+
+      isEncrypted(u8) {
+        if (!u8 || u8.length < 50) return false;
+        for (let i = 0; i < 6; i++) {
+          if (u8[i] !== this.MAGIC[i]) return false;
+        }
+        return true;
+      },
+
+      hasLockPin() {
+        return !!localStorage.getItem('CLEAN_FILING_PIN_HASH') && !!localStorage.getItem('CLEAN_FILING_PIN_SALT');
+      },
+
+      async deriveKey(pin, saltU8, usages) {
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(pin),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        return window.crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: saltU8, iterations: this.ITERATIONS, hash: 'SHA-256' },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          usages
+        );
+      },
+
+      async hashPin(pin, saltB64) {
+        const saltU8 = this.base64ToU8(saltB64);
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(pin),
+          'PBKDF2',
+          false,
+          ['deriveBits']
+        );
+        const bits = await window.crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: saltU8, iterations: this.ITERATIONS, hash: 'SHA-256' },
+          keyMaterial,
+          256
+        );
+        return this.u8ToBase64(new Uint8Array(bits));
+      },
+
+      async setLockPin(pin) {
+        const salt = window.crypto.getRandomValues(new Uint8Array(this.SALT_LEN));
+        const saltB64 = this.u8ToBase64(salt);
+        const hash = await this.hashPin(pin, saltB64);
+        localStorage.setItem('CLEAN_FILING_PIN_SALT', saltB64);
+        localStorage.setItem('CLEAN_FILING_PIN_HASH', hash);
+      },
+
+      async verifyLockPin(pin) {
+        const saltB64 = localStorage.getItem('CLEAN_FILING_PIN_SALT');
+        const expected = localStorage.getItem('CLEAN_FILING_PIN_HASH');
+        if (!saltB64 || !expected) return false;
+        const actual = await this.hashPin(pin, saltB64);
+        return actual === expected;
+      },
+
+      async encrypt(plainU8, pin) {
+        if (this.isEncrypted(plainU8)) return plainU8;
+        const salt = window.crypto.getRandomValues(new Uint8Array(this.SALT_LEN));
+        const iv = window.crypto.getRandomValues(new Uint8Array(this.IV_LEN));
+        const key = await this.deriveKey(pin, salt, ['encrypt']);
+        const encryptedBuf = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv, tagLength: 128 },
+          key,
+          plainU8
+        );
+        const cipherU8 = new Uint8Array(encryptedBuf);
+        const out = new Uint8Array(this.HEADER_LEN + cipherU8.length);
+        out.set(this.MAGIC, 0);
+        out.set(salt, 6);
+        out.set(iv, 22);
+        out.set(cipherU8, this.HEADER_LEN);
+        return out;
+      },
+
+      async decrypt(encU8, pin) {
+        if (!this.isEncrypted(encU8)) return encU8;
+        const salt = encU8.slice(6, 22);
+        const iv = encU8.slice(22, 34);
+        const cipherU8 = encU8.slice(34);
+        try {
+          const key = await this.deriveKey(pin, salt, ['decrypt']);
+          const plainBuf = await window.crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: iv, tagLength: 128 },
+            key,
+            cipherU8
+          );
+          return new Uint8Array(plainBuf);
+        } catch (err) {
+          throw new Error('Incorrect PIN');
+        }
+      }
+    };
+
+    // 4-Digit PIN Modal Controller
+    const pinModalEl = document.getElementById('pinModal');
+    const pinModalTitleEl = document.getElementById('pinModalTitle');
+    const pinDotsEl = document.getElementById('pinDots');
+    const pinErrorEl = document.getElementById('pinErrorMsg');
+    let activePinSession = null;
+
+    function updatePinDotsUI(count) {
+      const dots = pinDotsEl.querySelectorAll('.pin-dot');
+      dots.forEach((dot, idx) => dot.classList.toggle('filled', idx < count));
+    }
+
+    function refreshPinPromptTitle() {
+      if (!activePinSession) return;
+      const isHe = state.lang === 'he';
+      const { stage, mode } = activePinSession;
+      if (stage === 0) {
+        pinModalTitleEl.textContent = isHe ? '🔒 הזן קוד נוכחי' : '🔒 Enter Current PIN';
+      } else if (stage === 1) {
+        if (mode === 'change') pinModalTitleEl.textContent = isHe ? '🔒 הזן קוד חדש (4 ספרות)' : '🔒 Enter New 4-Digit PIN';
+        else if (mode === 'setup') pinModalTitleEl.textContent = isHe ? '🔒 צור קוד נעילה (4 ספרות)' : '🔒 Create 4-Digit PIN';
+        else pinModalTitleEl.textContent = isHe ? '🔒 הזן קוד (4 ספרות)' : '🔒 Enter 4-Digit PIN';
+      } else {
+        pinModalTitleEl.textContent = isHe ? '🔒 אשר קוד (4 ספרות)' : '🔒 Confirm 4-Digit PIN';
+      }
+    }
+
+    function requestPinModal({ mode, onSubmit, onAfterClose }) {
+      activePinSession = {
+        mode,
+        stage: mode === 'change' ? 0 : 1,
+        verifiedOldPin: null,
+        firstPin: '',
+        input: '',
+        busy: false,
+        onSubmit,
+        onAfterClose
+      };
+      pinErrorEl.textContent = '';
+      updatePinDotsUI(0);
+      refreshPinPromptTitle();
+      openModal('pinModal');
+    }
+
+    function closePinModal() {
+      activePinSession = null;
+      closeModal('pinModal');
+    }
+
+    async function handlePinDigit(ch) {
+      if (!activePinSession || activePinSession.busy || activePinSession.input.length >= 4) return;
+      pinErrorEl.textContent = '';
+      activePinSession.input += ch;
+      updatePinDotsUI(activePinSession.input.length);
+      if (activePinSession.input.length < 4) return;
+
+      const pin = activePinSession.input;
+      const isHe = state.lang === 'he';
+
+      if (activePinSession.stage === 0) {
+        activePinSession.busy = true;
+        const ok = await LockCryptoWeb.verifyLockPin(pin);
+        activePinSession.busy = false;
+        activePinSession.input = '';
+        updatePinDotsUI(0);
+        if (ok) {
+          activePinSession.verifiedOldPin = pin;
+          activePinSession.stage = 1;
+          refreshPinPromptTitle();
+        } else {
+          pinErrorEl.textContent = isHe ? 'קוד נוכחי שגוי' : 'Incorrect current PIN';
+        }
+      } else if (activePinSession.stage === 1) {
+        if (activePinSession.mode === 'setup' || activePinSession.mode === 'change') {
+          activePinSession.firstPin = pin;
+          activePinSession.input = '';
+          activePinSession.stage = 2;
+          updatePinDotsUI(0);
+          refreshPinPromptTitle();
+        } else {
+          await submitPinSession(null, pin);
+        }
+      } else {
+        if (pin !== activePinSession.firstPin) {
+          activePinSession.input = '';
+          updatePinDotsUI(0);
+          pinErrorEl.textContent = isHe ? 'הקודים אינם תואמים' : 'PINs do not match';
+        } else {
+          await submitPinSession(activePinSession.verifiedOldPin, pin);
+        }
+      }
+    }
+
+    async function submitPinSession(oldPin, pin) {
+      if (!activePinSession) return;
+      const isHe = state.lang === 'he';
+      activePinSession.busy = true;
+      pinErrorEl.style.color = 'var(--text-muted)';
+      pinErrorEl.textContent = isHe ? 'מעבד...' : 'Working...';
+      try {
+        await activePinSession.onSubmit(oldPin, pin);
+        const afterClose = activePinSession ? activePinSession.onAfterClose : null;
+        pinErrorEl.style.color = 'var(--rose)';
+        closePinModal();
+        if (typeof afterClose === 'function') {
+          afterClose();
+        }
+      } catch (err) {
+        pinErrorEl.style.color = 'var(--rose)';
+        if (activePinSession) {
+          activePinSession.busy = false;
+          activePinSession.input = '';
+          updatePinDotsUI(0);
+          pinErrorEl.textContent = (err && err.message === 'Incorrect PIN')
+            ? (isHe ? 'קוד שגוי' : 'Incorrect PIN')
+            : (err?.message || 'Error');
+        }
+      }
+    }
+
+    document.getElementById('pinKeypad').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || !activePinSession || activePinSession.busy) return;
+      if (btn.dataset.digit !== undefined) {
+        handlePinDigit(btn.dataset.digit);
+      } else if (btn.dataset.action === 'clear') {
+        activePinSession.input = '';
+        pinErrorEl.textContent = '';
+        updatePinDotsUI(0);
+      } else if (btn.dataset.action === 'back') {
+        activePinSession.input = activePinSession.input.slice(0, -1);
+        updatePinDotsUI(activePinSession.input.length);
+      }
+    });
+
+    document.getElementById('btnClosePinModal').addEventListener('click', () => {
+      if (!activePinSession?.busy) closePinModal();
+    });
+    document.getElementById('btnCancelPinModal').addEventListener('click', () => {
+      if (!activePinSession?.busy) closePinModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!pinModalEl.classList.contains('active') || !activePinSession || activePinSession.busy) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handlePinDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        activePinSession.input = activePinSession.input.slice(0, -1);
+        updatePinDotsUI(activePinSession.input.length);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closePinModal();
+      }
+    });
+
+    function updatePinSettingsUI() {
+      const t = I18N[state.lang] || I18N.en;
+      const hasPin = LockCryptoWeb.hasLockPin();
+      if (pinStatusLabel) {
+        pinStatusLabel.textContent = hasPin ? t.pinStatusSet : t.pinStatusUnset;
+        pinStatusLabel.style.color = hasPin ? 'var(--emerald)' : 'var(--text-muted)';
+      }
+      if (btnManagePin) {
+        btnManagePin.textContent = hasPin ? t.pinChangeBtn : t.pinSetBtn;
+      }
+    }
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -1432,12 +2028,15 @@
       setPlaceholder('inputLabels', t.labelsPlaceholder);
       if (btnPinToggle) btnPinToggle.title = t.pinEssentials;
       if (btnTempToggle) btnTempToggle.title = t.markTemporary;
+      if (btnLockToggle) btnLockToggle.title = t.lockWithPin;
       setTxt('btnSaveToVault', t.fileToCabinet);
 
       setTxt('lblCabinetTitle', t.cabinetTitle);
       setPlaceholder('cabinetSearch', t.searchPlaceholder);
-      if (btnFilterPinned) btnFilterPinned.title = state.filterPinnedOnly ? t.filterAll : t.filterPinnedOnly;
-      if (btnFilterTemp) btnFilterTemp.title = state.filterTempOnly ? t.filterAll : t.filterTempOnly;
+      setTxt('lblTabPinned', t.tabPinned);
+      setTxt('lblTabTemp', t.tabTemp);
+      setTxt('lblTabLocked', t.tabLocked);
+      updateFilterButtonStyles();
 
       setTxt('lblSettingsTitle', t.settingsTitle);
       setTxt('lblDriveSecTitle', t.driveSectionTitle);
@@ -1468,6 +2067,9 @@
       setTxt('lblPartnerSecDesc', t.sharePartnerDesc);
       setPlaceholder('inputPartnerEmail', t.partnerPlaceholder);
       setTxt('btnGrantPartnerAccess', t.btnGrantAccess);
+      setTxt('lblPinSecTitle', t.pinSectionTitle);
+      setTxt('lblPinSecDesc', t.pinSectionDesc);
+      updatePinSettingsUI();
       setTxt('btnClearCache', t.btnClearCache);
       setTxt('btnSaveSettings', t.btnSaveSettings);
 
@@ -1480,6 +2082,7 @@
       setPlaceholder('noteLabelsInput', t.noteLabelsPlaceholder);
       setTxt('lblNotePin', t.pinToEssentialsLabel);
       setTxt('lblNoteTemp', t.markTemporaryLabel);
+      setTxt('lblNoteLock', t.lockWithPinLabel);
       setTxt('btnCancelNote', t.btnCancel);
       setTxt('btnSaveNote', t.btnSaveNote);
 
@@ -1730,6 +2333,7 @@
     btnGoogleDisconnect.addEventListener('click', () => {
       state.token = '';
       state.folderId = '';
+      state.folderIdVerified = false;
       localStorage.removeItem('CLEAN_FILING_TOKEN');
       localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
       updateConnectionStatusUI();
@@ -1742,6 +2346,7 @@
       localStorage.removeItem('CLEAN_FILING_OWNER_EMAIL');
       localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
       state.folderId = '';
+      state.folderIdVerified = false;
       inputCabinetOwner.value = '';
       updateConnectionStatusUI();
       showToast('Reset to your own private cabinet');
@@ -1760,6 +2365,7 @@
       }
       if (folderVal !== state.folderId) {
         state.folderId = folderVal;
+        state.folderIdVerified = false;
         if (folderVal) localStorage.setItem('CLEAN_FILING_FOLDER_ID', folderVal);
         else localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
       }
@@ -1768,6 +2374,7 @@
         localStorage.setItem('CLEAN_FILING_OWNER_EMAIL', ownerVal);
         localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
         state.folderId = '';
+        state.folderIdVerified = false;
       }
 
       closeModal('settingsModal');
@@ -1826,22 +2433,43 @@
 
     // Google Drive Folder Lookup & Creation
     async function ensureCleanFilingFolder() {
-      if (state.folderId) return state.folderId;
+      if (state.folderId) {
+        if (state.folderIdVerified) return state.folderId;
+        const verifyRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(state.folderId)}?fields=id,name,trashed&supportsAllDrives=true`,
+          { headers: { 'Authorization': `Bearer ${state.token}` } }
+        );
+        if (verifyRes.status === 401) {
+          handleAuthError('Google authorization token expired or invalid (401). Please click "Sign in / Re-Authorize" in Settings ⚙️ to connect.', 401);
+          const err = new Error('Google authorization token expired or invalid (401). Please click "Sign in / Re-Authorize" in Settings ⚙️ to connect.');
+          err.status = 401;
+          throw err;
+        }
+        if (verifyRes.ok) {
+          const meta = await verifyRes.json();
+          if (!meta.trashed) {
+            state.folderIdVerified = true;
+            return state.folderId;
+          }
+          state.folderId = '';
+          localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
+        } else if (verifyRes.status === 404) {
+          state.folderId = '';
+          localStorage.removeItem('CLEAN_FILING_FOLDER_ID');
+        } else {
+          const errJson = await verifyRes.json().catch(() => ({}));
+          throw new Error('Failed to verify Clean Filing folder: ' + (errJson.error?.message || `HTTP ${verifyRes.status}`));
+        }
+      }
 
       const targetOwner = state.cabinetOwnerEmail.trim().toLowerCase();
       const query = "name = 'Clean Filing' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
       const encodedQuery = encodeURIComponent(query);
-      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodedQuery}&fields=files(id,name,owners,shared)`;
+      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodedQuery}&fields=files(id,name,owners,shared,createdTime)&orderBy=createdTime&supportsAllDrives=true&includeItemsFromAllDrives=true`;
 
-      let searchRes = await fetch(searchUrl, {
+      const searchRes = await fetch(searchUrl, {
         headers: { 'Authorization': `Bearer ${state.token}` }
       });
-
-      if (!searchRes.ok && searchRes.status === 400) {
-        searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodedQuery}&fields=files(id,name,owners,shared)&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
-          headers: { 'Authorization': `Bearer ${state.token}` }
-        });
-      }
 
       if (!searchRes.ok) {
         const errJson = await searchRes.json().catch(() => ({}));
@@ -1852,7 +2480,9 @@
           throw new Error('Google Drive API is disabled in your Google Cloud Project. Please enable it in Google Cloud Console: https://console.cloud.google.com/apis/library/drive.googleapis.com');
         }
         if (searchRes.status === 401 || errMsg.toLowerCase().includes('invalid authentication credentials')) {
-          throw new Error('Google authorization token expired or invalid (401). Please click "Sign in / Re-Authorize" in Settings ⚙️ to connect.');
+          const err = new Error('Google authorization token expired or invalid (401). Please click "Sign in / Re-Authorize" in Settings ⚙️ to connect.');
+          err.status = 401;
+          throw err;
         }
         throw new Error('Failed to query Google Drive: ' + errMsg);
       }
@@ -1865,6 +2495,7 @@
           const owners = f.owners || [];
           if (owners.some(o => (o.emailAddress || '').toLowerCase() === targetOwner)) {
             state.folderId = f.id;
+            state.folderIdVerified = true;
             localStorage.setItem('CLEAN_FILING_FOLDER_ID', f.id);
             return f.id;
           }
@@ -1872,19 +2503,23 @@
         if (files.length > 0) {
           console.warn(`Cabinet with owner '${targetOwner}' not explicitly matched in owner metadata. Using first found Clean Filing folder.`);
           state.folderId = files[0].id;
+          state.folderIdVerified = true;
           localStorage.setItem('CLEAN_FILING_FOLDER_ID', files[0].id);
           return files[0].id;
         }
       }
 
       if (files.length > 0) {
-        state.folderId = files[0].id;
-        localStorage.setItem('CLEAN_FILING_FOLDER_ID', files[0].id);
-        return files[0].id;
+        const ownedByMe = files.find(f => (f.owners || []).some(o => o.me === true));
+        const chosen = ownedByMe || files[0];
+        state.folderId = chosen.id;
+        state.folderIdVerified = true;
+        localStorage.setItem('CLEAN_FILING_FOLDER_ID', chosen.id);
+        return chosen.id;
       }
 
       // Create "Clean Filing" folder
-      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${state.token}`,
@@ -1900,20 +2535,138 @@
         const errJson = await createRes.json().catch(() => ({}));
         const errMsg = errJson.error?.message || `HTTP ${createRes.status}`;
         console.error('Google Drive create folder error:', errJson);
-        throw new Error('Failed to create Clean Filing folder on Drive: ' + errMsg);
+        if (createRes.status === 401) {
+          handleAuthError('Google authorization token expired or invalid (401). Please click "Sign in / Re-Authorize" in Settings ⚙️ to connect.', 401);
+        }
+        const err = new Error('Failed to create Clean Filing folder on Drive: ' + errMsg);
+        err.status = createRes.status;
+        throw err;
       }
 
       const created = await createRes.json();
       state.folderId = created.id;
+      state.folderIdVerified = true;
       localStorage.setItem('CLEAN_FILING_FOLDER_ID', created.id);
       return created.id;
     }
 
-    // Google Drive Full Sync
+    async function uploadDocBytesToDrive(folderId, opts) {
+      const {
+        docId,
+        name,
+        notes = '',
+        isPinned = false,
+        isTemporary = false,
+        isLocked = false,
+        origMime = 'application/octet-stream',
+        driveFileName,
+        payloadU8
+      } = opts;
+
+      const resolvedName = driveFileName || buildCleanFileName(name || 'Document', origMime, '');
+      const metadata = {
+        name: resolvedName,
+        parents: [folderId],
+        description: notes,
+        properties: {
+          docId: docId || '',
+          vaultName: name || 'Document',
+          notes: notes,
+          isPinned: String(!!isPinned),
+          isTemporary: String(!!isTemporary),
+          isLocked: String(!!isLocked),
+          origMimeType: origMime,
+          client: 'CleanFiling'
+        }
+      };
+
+      const boundary = '-------314159265358979323846';
+      const metaPart = `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`;
+      const uploadMime = isLocked ? 'application/octet-stream' : origMime;
+      const mediaHeader = `--${boundary}\r\nContent-Type: ${uploadMime}\r\n\r\n`;
+      const closeDelimiter = `\r\n--${boundary}--`;
+
+      const multipartBlob = new Blob([
+        metaPart,
+        mediaHeader,
+        payloadU8,
+        closeDelimiter
+      ]);
+
+      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink,createdTime,modifiedTime&supportsAllDrives=true', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${state.token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body: multipartBlob
+      });
+
+      if (uploadRes.status === 401) {
+        handleAuthError('Google session expired (401). Please click "Sign in / Re-Authorize" in Settings ⚙️.', 401);
+        const err = new Error('Google session expired (401). Please click "Sign in / Re-Authorize" in Settings ⚙️.');
+        err.status = 401;
+        throw err;
+      }
+
+      if (!uploadRes.ok) {
+        const errJson = await uploadRes.json().catch(() => ({}));
+        const errMsg = errJson.error?.message || `HTTP ${uploadRes.status}`;
+        const err = new Error('Failed to upload to Google Drive: ' + errMsg);
+        err.status = uploadRes.status;
+        throw err;
+      }
+
+      return await uploadRes.json();
+    }
+
+    function mapRemoteFileToDoc(rf) {
+      const props = rf.properties || {};
+      const fId = rf.id;
+      const rName = rf.name || 'Document';
+      const propDocId = props.docId || fId;
+      const propName = props.vaultName || (rName.lastIndexOf('.') > 0 ? rName.substring(0, rName.lastIndexOf('.')) : rName);
+      const propNotes = props.notes !== undefined ? props.notes : (rf.description || '');
+      const propPinned = props.isPinned === 'true';
+      const propTemp = props.isTemporary === 'true';
+      const propLocked = props.isLocked === 'true';
+      const origMime = props.origMimeType || rf.mimeType || 'application/octet-stream';
+      const viewUrl = rf.webViewLink || `https://drive.google.com/file/d/${fId}/view`;
+
+      return {
+        id: propDocId,
+        docId: propDocId,
+        driveFileId: fId,
+        fileId: fId,
+        fileName: rName,
+        name: propName,
+        notes: propNotes,
+        labels: propNotes,
+        isPinned: propPinned,
+        pinned: propPinned,
+        isTemporary: propTemp,
+        temporary: propTemp,
+        isLocked: propLocked,
+        locked: propLocked,
+        mimeType: origMime,
+        driveFileUrl: viewUrl,
+        fileUrl: viewUrl,
+        needsUpload: false,
+        needsMetadataSync: false,
+        timestamp: rf.createdTime || rf.modifiedTime || new Date().toISOString()
+      };
+    }
+
+    // Google Drive Full Two-Way Sync
     async function syncGoogleDrive(silent = false) {
       if (!state.token) {
         if (!silent) showToast('Working in Local Only mode. Sign in with Google to sync cloud.');
         renderDocuments();
+        return;
+      }
+
+      if (state.isSyncing) {
+        state.syncQueued = true;
         return;
       }
 
@@ -1922,79 +2675,275 @@
 
       try {
         const folderId = await ensureCleanFilingFolder();
-        const listUrl = `https://www.googleapis.com/drive/v3/files?q='${folderId}'+in+parents+and+trashed=false&fields=files(id,name,description,mimeType,createdTime,modifiedTime,webViewLink,properties,owners)&pageSize=1000`;
 
-        let res = await fetch(listUrl, {
-          headers: { 'Authorization': `Bearer ${state.token}` }
-        });
-
-        if (!res.ok && res.status === 400) {
-          res = await fetch(`${listUrl}&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
+        // 1. Fetch all pages of remote files in the Clean Filing folder
+        const baseQuery = `'${folderId}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`;
+        const remoteFiles = [];
+        let pageToken = '';
+        do {
+          let listUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(baseQuery)}&fields=nextPageToken,files(id,name,description,mimeType,createdTime,modifiedTime,webViewLink,properties,owners)&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+          if (pageToken) {
+            listUrl += `&pageToken=${encodeURIComponent(pageToken)}`;
+          }
+          const res = await fetch(listUrl, {
             headers: { 'Authorization': `Bearer ${state.token}` }
           });
+
+          if (res.status === 401) {
+            handleAuthError('Session expired. Please click Sign in / Re-Authorize in Settings.', 401);
+            const err = new Error('Google session expired. Please click "Sign in / Re-Authorize" in Settings ⚙️.');
+            err.status = 401;
+            throw err;
+          }
+
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            const errMsg = errJson.error?.message || `HTTP ${res.status}`;
+            throw new Error('Failed to list files from Google Drive: ' + errMsg);
+          }
+
+          const data = await res.json();
+          if (Array.isArray(data.files)) {
+            remoteFiles.push(...data.files);
+          }
+          pageToken = data.nextPageToken || '';
+        } while (pageToken);
+
+        // 2. Process queued deletions against remote files before mapping
+        const deletedSet = new Set(state.deletedIds || []);
+        const activeRemoteFiles = [];
+        for (const rf of remoteFiles) {
+          const rfId = rf.id;
+          const propDocId = (rf.properties && rf.properties.docId) || '';
+          if (deletedSet.has(rfId) || (propDocId && deletedSet.has(propDocId))) {
+            try {
+              const delRes = await fetch(`https://www.googleapis.com/drive/v3/files/${rfId}?supportsAllDrives=true`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${state.token}` }
+              });
+              if (delRes.ok || delRes.status === 404) {
+                deletedSet.delete(rfId);
+                if (propDocId) deletedSet.delete(propDocId);
+                continue;
+              }
+            } catch (delErr) {
+              console.warn('Queued delete failed:', delErr);
+            }
+          }
+          activeRemoteFiles.push(rf);
         }
 
-        if (res.status === 401) {
-          handleAuthError('Session expired. Please click Sign in / Re-Authorize in Settings.', 401);
-          throw new Error('Google session expired. Please click "Sign in / Re-Authorize" in Settings ⚙️.');
-        }
-
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          const errMsg = errJson.error?.message || `HTTP ${res.status}`;
-          throw new Error('Failed to list files from Google Drive: ' + errMsg);
-        }
-
-        const data = await res.json();
-        const remoteFiles = data.files || [];
-
-        // Map remote files to Clean Filing document models
-        const cloudDocs = remoteFiles.map(rf => {
-          const props = rf.properties || {};
-          const fId = rf.id;
-          const rName = rf.name || 'Document';
-          const propDocId = props.docId || fId;
-          const propName = props.vaultName || (rName.lastIndexOf('.') > 0 ? rName.substring(0, rName.lastIndexOf('.')) : rName);
-          const propNotes = props.notes || rf.description || '';
-          const propPinned = props.isPinned === 'true';
-          const propTemp = props.isTemporary === 'true';
-
-          return {
-            id: propDocId,
-            docId: propDocId,
-            driveFileId: fId,
-            fileId: fId,
-            name: propName,
-            notes: propNotes,
-            labels: propNotes,
-            isPinned: propPinned,
-            pinned: propPinned,
-            isTemporary: propTemp,
-            temporary: propTemp,
-            mimeType: rf.mimeType || 'application/octet-stream',
-            driveFileUrl: rf.webViewLink || `https://drive.google.com/file/d/${fId}/view`,
-            fileUrl: rf.webViewLink || `https://drive.google.com/file/d/${fId}/view`,
-            timestamp: rf.createdTime || rf.modifiedTime || new Date().toISOString()
-          };
+        const cloudDocs = activeRemoteFiles.map(mapRemoteFileToDoc);
+        const remoteByFileId = new Map();
+        const remoteByDocId = new Map();
+        cloudDocs.forEach((doc, idx) => {
+          if (doc.fileId) remoteByFileId.set(doc.fileId, idx);
+          if (doc.docId) remoteByDocId.set(doc.docId, idx);
         });
 
-        state.documents = cloudDocs;
-        localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+        // 3. Push local unsynced documents and pending metadata edits BEFORE replacing state.documents
+        const localSnapshot = Array.isArray(state.documents) ? [...state.documents] : [];
+        const uploadedDocs = [];
+        const preservedLocalDocs = [];
+        let uploadedCount = 0;
+        let failedUploads = 0;
+        let authExpiredDuringUpload = false;
+
+        for (const localDoc of localSnapshot) {
+          const lFileId = localDoc.fileId || localDoc.driveFileId || '';
+          const lDocId = localDoc.docId || localDoc.id || '';
+          if ((lFileId && deletedSet.has(lFileId)) || (lDocId && deletedSet.has(lDocId))) {
+            continue;
+          }
+
+          let matchedIdx = -1;
+          if (lFileId && remoteByFileId.has(lFileId)) {
+            matchedIdx = remoteByFileId.get(lFileId);
+          } else if (lDocId && remoteByDocId.has(lDocId)) {
+            matchedIdx = remoteByDocId.get(lDocId);
+          }
+
+          if (matchedIdx < 0) {
+            // Case A: Not on Drive yet — preserve or upload if localOnly / needsUpload
+            const isUnsyncedLocal = (!lFileId) || localDoc.needsUpload === true;
+            if (!isUnsyncedLocal) {
+              // Deleted from another device cleanly
+              continue;
+            }
+
+            if (authExpiredDuringUpload) {
+              preservedLocalDocs.push(localDoc);
+              failedUploads++;
+              continue;
+            }
+
+            let payloadU8 = null;
+            if (isDocLocked(localDoc) && localDoc.encryptedBase64) {
+              payloadU8 = LockCryptoWeb.base64ToU8(localDoc.encryptedBase64);
+            } else if (typeof localDoc.noteText === 'string') {
+              payloadU8 = new TextEncoder().encode(localDoc.noteText);
+            } else if (localDoc.localBase64) {
+              payloadU8 = LockCryptoWeb.base64ToU8(localDoc.localBase64);
+            }
+
+            if (!payloadU8) {
+              // Preserve legacy offline record so it isn't silently lost
+              preservedLocalDocs.push(localDoc);
+              failedUploads++;
+              continue;
+            }
+
+            try {
+              const origMime = localDoc.mimeType || 'application/octet-stream';
+              const cleanName = buildCleanFileName(localDoc.name || 'Document', origMime, localDoc.fileName || '');
+              const created = await uploadDocBytesToDrive(folderId, {
+                docId: lDocId || ('desktop_' + Date.now()),
+                name: localDoc.name || 'Document',
+                notes: localDoc.notes || localDoc.labels || '',
+                isPinned: isDocPinned(localDoc),
+                isTemporary: isDocTemp(localDoc),
+                isLocked: isDocLocked(localDoc),
+                origMime,
+                driveFileName: cleanName,
+                payloadU8
+              });
+
+              const fId = created.id;
+              const viewUrl = created.webViewLink || `https://drive.google.com/file/d/${fId}/view`;
+              uploadedDocs.push({
+                id: lDocId || fId,
+                docId: lDocId || fId,
+                driveFileId: fId,
+                fileId: fId,
+                fileName: cleanName,
+                name: localDoc.name || 'Document',
+                notes: localDoc.notes || localDoc.labels || '',
+                labels: localDoc.notes || localDoc.labels || '',
+                isPinned: isDocPinned(localDoc),
+                pinned: isDocPinned(localDoc),
+                isTemporary: isDocTemp(localDoc),
+                temporary: isDocTemp(localDoc),
+                isLocked: isDocLocked(localDoc),
+                locked: isDocLocked(localDoc),
+                mimeType: origMime,
+                driveFileUrl: viewUrl,
+                fileUrl: viewUrl,
+                needsUpload: false,
+                needsMetadataSync: false,
+                timestamp: created.createdTime || localDoc.timestamp || new Date().toISOString()
+              });
+              uploadedCount++;
+            } catch (upErr) {
+              console.warn('Upload of local unsynced item failed:', upErr);
+              if (upErr && upErr.status === 401) {
+                authExpiredDuringUpload = true;
+              }
+              preservedLocalDocs.push({ ...localDoc, needsUpload: true });
+              failedUploads++;
+            }
+          } else if (localDoc.needsMetadataSync === true) {
+            // Case B: Exists on Drive and has pending local metadata changes
+            const matchedRemote = cloudDocs[matchedIdx];
+            const cleanName = buildCleanFileName(localDoc.name || matchedRemote.name, localDoc.mimeType || matchedRemote.mimeType, matchedRemote.fileName || localDoc.fileName || '');
+            const localNotes = localDoc.notes !== undefined ? localDoc.notes : (localDoc.labels || '');
+            let patchOk = false;
+            try {
+              const patchRes = await fetch(`https://www.googleapis.com/drive/v3/files/${matchedRemote.fileId}?supportsAllDrives=true`, {
+                method: 'PATCH',
+                headers: {
+                  'Authorization': `Bearer ${state.token}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  name: cleanName,
+                  properties: {
+                    vaultName: localDoc.name || matchedRemote.name,
+                    notes: localNotes,
+                    isPinned: String(isDocPinned(localDoc)),
+                    isTemporary: String(isDocTemp(localDoc)),
+                    isLocked: String(isDocLocked(localDoc)),
+                    origMimeType: localDoc.mimeType || matchedRemote.mimeType || 'application/octet-stream'
+                  }
+                })
+              });
+              if (patchRes.status === 401) {
+                handleAuthError('Google session expired (401). Please click "Sign in / Re-Authorize" in Settings ⚙️.', 401);
+              }
+              patchOk = patchRes.ok;
+            } catch (patchErr) {
+              console.warn('Metadata sync failed:', patchErr);
+            }
+
+            cloudDocs[matchedIdx] = {
+              ...matchedRemote,
+              fileName: cleanName,
+              name: localDoc.name || matchedRemote.name,
+              notes: localNotes,
+              labels: localNotes,
+              isPinned: isDocPinned(localDoc),
+              pinned: isDocPinned(localDoc),
+              isTemporary: isDocTemp(localDoc),
+              temporary: isDocTemp(localDoc),
+              isLocked: isDocLocked(localDoc),
+              locked: isDocLocked(localDoc),
+              needsMetadataSync: !patchOk
+            };
+          }
+        }
+
+        // 4. Merge deduplicated remote + newly uploaded + preserved local docs
+        const merged = [];
+        const seenKeys = new Set();
+        for (const d of [...cloudDocs, ...uploadedDocs, ...preservedLocalDocs]) {
+          const fid = d.fileId || d.driveFileId || '';
+          const did = d.docId || d.id || '';
+          if ((fid && seenKeys.has('f:' + fid)) || (did && seenKeys.has('d:' + did))) {
+            continue;
+          }
+          if (fid) seenKeys.add('f:' + fid);
+          if (did) seenKeys.add('d:' + did);
+          merged.push(d);
+        }
+
+        state.documents = merged;
+        state.deletedIds = Array.from(deletedSet);
+        persistDocuments();
+        persistDeletedIds();
         renderDocuments();
 
+        const syncBanner = document.getElementById('syncErrorBanner');
+        if (syncBanner && !authExpiredDuringUpload) {
+          syncBanner.style.display = 'none';
+        }
+
         const pinnedCount = state.documents.filter(d => isDocPinned(d)).length;
-        if (!silent) showToast(`Synced ${state.documents.length} docs (${pinnedCount} pinned) 🗄️`);
+        if (!silent) {
+          if (failedUploads > 0) {
+            showToast(`Synced ${state.documents.length} docs (${uploadedCount} uploaded, ${failedUploads} pending retry)`);
+          } else if (uploadedCount > 0) {
+            showToast(`Synced ${state.documents.length} docs (${uploadedCount} uploaded) 🗄️`);
+          } else {
+            showToast(`Synced ${state.documents.length} docs (${pinnedCount} pinned) 🗄️`);
+          }
+        }
       } catch (err) {
         console.error('syncGoogleDrive error:', err);
         const banner = document.getElementById('syncErrorBanner');
         if (banner) {
           banner.style.display = 'block';
+          banner.style.background = 'rgba(239, 68, 68, 0.15)';
+          banner.style.borderColor = 'var(--rose)';
+          banner.style.color = 'var(--rose)';
           banner.innerHTML = `<strong>Sync Error:</strong> ${escapeHtml(err.message)}`;
         }
         if (!silent) showToast(err.message);
       } finally {
         state.isSyncing = false;
         btnSync.classList.remove('syncing');
+        if (state.syncQueued) {
+          state.syncQueued = false;
+          syncGoogleDrive(true);
+        }
       }
     }
 
@@ -2046,8 +2995,12 @@
       btnTempToggle.classList.toggle('active', state.isIntakeTemp);
     });
 
-    // Save Document (Direct Google Drive Upload or Local Storage)
-    btnSaveToVault.addEventListener('click', async () => {
+    btnLockToggle.addEventListener('click', () => {
+      state.isIntakeLocked = !state.isIntakeLocked;
+      btnLockToggle.classList.toggle('active', state.isIntakeLocked);
+    });
+
+    async function executeSaveIntake(lockPin) {
       if (!state.selectedFile) return;
 
       const file = state.selectedFile;
@@ -2055,61 +3008,29 @@
       const labels = inputLabels.value.trim();
       const isPinned = state.isIntakePinned;
       const isTemp = state.isIntakeTemp;
+      const isLocked = state.isIntakeLocked && !!lockPin;
       const docId = 'desktop_' + Date.now();
+      const origMime = file.type || 'application/octet-stream';
+      const cleanDriveName = buildCleanFileName(docName, origMime, file.name);
 
       btnSaveToVault.disabled = true;
-      btnSaveToVault.textContent = 'Filing...';
+      btnSaveToVault.textContent = (I18N[state.lang] || I18N.en).filingBtn;
 
       try {
-        if (state.token) {
-          // Direct Google Drive Multipart Upload
-          const folderId = await ensureCleanFilingFolder();
-          const metadata = {
-            name: file.name,
-            parents: [folderId],
-            description: labels,
-            properties: {
-              docId: docId,
-              vaultName: docName,
-              notes: labels,
-              isPinned: isPinned.toString(),
-              isTemporary: isTemp.toString()
-            }
-          };
+        let payloadU8 = new Uint8Array(await file.arrayBuffer());
+        if (isLocked) {
+          if (!LockCryptoWeb.hasLockPin()) await LockCryptoWeb.setLockPin(lockPin);
+          payloadU8 = await LockCryptoWeb.encrypt(payloadU8, lockPin);
+          updatePinSettingsUI();
+        }
 
-          const boundary = '-------314159265358979323846';
-          const delimiter = `\r\n--${boundary}\r\n`;
-          const closeDelimiter = `\r\n--${boundary}--`;
-
-          const metaPart = `${delimiter}Content-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`;
-          const mediaHeader = `--${boundary}\r\nContent-Type: ${file.type || 'application/octet-stream'}\r\n\r\n`;
-
-          const arrayBuffer = await file.arrayBuffer();
-          const metaBlob = new Blob([metaPart]);
-          const mediaHeaderBlob = new Blob([mediaHeader]);
-          const mediaBlob = new Blob([arrayBuffer]);
-          const closeBlob = new Blob([closeDelimiter]);
-
-          const multipartBlob = new Blob([metaBlob, mediaHeaderBlob, mediaBlob, closeBlob]);
-
-          const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${state.token}`,
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body: multipartBlob
-          });
-
-          if (!uploadRes.ok) throw new Error('Upload to Google Drive failed');
-          const created = await uploadRes.json();
-
-          showToast('Filed to Google Drive Cabinet! 🗄️');
-        } else {
-          // Local storage fallback
-          const localDoc = {
+        const buildLocalIntakeDoc = (needsUploadFlag) => {
+          const canCacheLocally = payloadU8.byteLength <= 3 * 1024 * 1024;
+          const b64 = canCacheLocally ? LockCryptoWeb.u8ToBase64(payloadU8) : '';
+          return {
             id: docId,
             docId: docId,
+            fileName: cleanDriveName,
             name: docName,
             notes: labels,
             labels: labels,
@@ -2117,34 +3038,126 @@
             pinned: isPinned,
             isTemporary: isTemp,
             temporary: isTemp,
-            mimeType: file.type,
+            isLocked: isLocked,
+            locked: isLocked,
+            encryptedBase64: isLocked ? b64 : '',
+            localBase64: !isLocked ? b64 : '',
+            mimeType: origMime,
             fileUrl: '',
+            needsUpload: needsUploadFlag,
+            needsMetadataSync: false,
             timestamp: new Date().toISOString()
           };
+        };
+
+        let uploadedOk = false;
+        let savedLocallyReason = '';
+
+        if (state.token) {
+          try {
+            const folderId = await ensureCleanFilingFolder();
+            const created = await uploadDocBytesToDrive(folderId, {
+              docId,
+              name: docName,
+              notes: labels,
+              isPinned,
+              isTemporary: isTemp,
+              isLocked,
+              origMime,
+              driveFileName: cleanDriveName,
+              payloadU8
+            });
+            const fId = created.id;
+            const viewUrl = created.webViewLink || `https://drive.google.com/file/d/${fId}/view`;
+            state.documents.unshift({
+              id: docId,
+              docId: docId,
+              driveFileId: fId,
+              fileId: fId,
+              fileName: cleanDriveName,
+              name: docName,
+              notes: labels,
+              labels: labels,
+              isPinned: isPinned,
+              pinned: isPinned,
+              isTemporary: isTemp,
+              temporary: isTemp,
+              isLocked: isLocked,
+              locked: isLocked,
+              mimeType: origMime,
+              driveFileUrl: viewUrl,
+              fileUrl: viewUrl,
+              needsUpload: false,
+              needsMetadataSync: false,
+              timestamp: created.createdTime || new Date().toISOString()
+            });
+            persistDocuments();
+            uploadedOk = true;
+            showToast(isLocked ? '🔒 Encrypted & filed to Drive!' : 'Filed to Google Drive Cabinet! 🗄️');
+          } catch (upErr) {
+            console.warn('Intake upload failed, saving locally if small enough:', upErr);
+            const localDoc = buildLocalIntakeDoc(true);
+            state.documents.unshift(localDoc);
+            const persisted = persistDocuments();
+            savedLocallyReason = (upErr && upErr.status === 401) ? '401' : (persisted ? 'saved' : 'quota');
+          }
+        } else {
+          const localDoc = buildLocalIntakeDoc(true);
           state.documents.unshift(localDoc);
-          localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
-          showToast('Filed to Local Cabinet! 🗄️');
+          const persisted = persistDocuments();
+          showToast(
+            persisted
+              ? (isLocked ? '🔒 Encrypted & filed locally!' : 'Filed to Local Cabinet! 🗄️')
+              : 'Filed in memory (too large for local browser cache)'
+          );
         }
 
-        // Reset intake
+        if (savedLocallyReason === '401') {
+          showToast('Session expired — saved locally. Sign in & sync to upload.');
+        } else if (savedLocallyReason === 'saved') {
+          showToast('Saved locally (will upload on next sync) 🗄️');
+        } else if (savedLocallyReason === 'quota') {
+          showToast('Drive upload failed & file is too large for browser cache. Please retry upload.');
+        }
+
         btnClearFile.click();
         inputDocName.value = '';
         inputLabels.value = '';
         state.isIntakePinned = false;
         state.isIntakeTemp = false;
+        state.isIntakeLocked = false;
         btnPinToggle.classList.remove('active');
         btnTempToggle.classList.remove('active');
+        btnLockToggle.classList.remove('active');
 
-        if (state.token) {
+        renderDocuments();
+        if (uploadedOk && state.token) {
           syncGoogleDrive(true);
-        } else {
-          renderDocuments();
         }
       } catch (err) {
         showToast('Error filing document: ' + err.message);
       } finally {
         btnSaveToVault.disabled = false;
-        btnSaveToVault.textContent = 'File to Cabinet 🗄️';
+        btnSaveToVault.textContent = (I18N[state.lang] || I18N.en).fileToCabinet;
+      }
+    }
+
+    // Save Document (Direct Google Drive Upload or Local Storage)
+    btnSaveToVault.addEventListener('click', () => {
+      if (!state.selectedFile) return;
+      if (state.isIntakeLocked) {
+        const mode = LockCryptoWeb.hasLockPin() ? 'verify' : 'setup';
+        requestPinModal({
+          mode,
+          onSubmit: async (_oldPin, pin) => {
+            if (LockCryptoWeb.hasLockPin() && !(await LockCryptoWeb.verifyLockPin(pin))) {
+              throw new Error('Incorrect PIN');
+            }
+            await executeSaveIntake(pin);
+          }
+        });
+      } else {
+        executeSaveIntake(null);
       }
     });
 
@@ -2155,8 +3168,10 @@
       noteLabelsInput.value = '';
       state.isNotePinned = false;
       state.isNoteTemp = false;
+      state.isNoteLocked = false;
       btnNotePinToggle.classList.remove('active');
       btnNoteTempToggle.classList.remove('active');
+      btnNoteLockToggle.classList.remove('active');
       openModal('noteModal');
     });
 
@@ -2170,12 +3185,18 @@
       btnNoteTempToggle.classList.toggle('active', state.isNoteTemp);
     });
 
-    btnSaveNote.addEventListener('click', async () => {
+    btnNoteLockToggle.addEventListener('click', () => {
+      state.isNoteLocked = !state.isNoteLocked;
+      btnNoteLockToggle.classList.toggle('active', state.isNoteLocked);
+    });
+
+    async function executeSaveNote(lockPin) {
       const title = noteTitleInput.value.trim() || `Note_${Date.now()}`;
       const body = noteBodyInput.value;
       const labels = noteLabelsInput.value.trim();
       const isPinned = state.isNotePinned;
       const isTemp = state.isNoteTemp;
+      const isLocked = state.isNoteLocked && !!lockPin;
       const safeTitle = title.trim().replace(/[^\p{L}\p{N}._ -]/gu, '_') || 'note';
       const fileName = `${safeTitle}.txt`;
       const docId = 'note_' + Date.now();
@@ -2184,63 +3205,102 @@
       showToast(state.lang === 'he' ? 'שומר פתק בארכיון...' : 'Saving note to Cabinet...');
 
       try {
+        let payloadU8 = new TextEncoder().encode(body);
+        if (isLocked) {
+          if (!LockCryptoWeb.hasLockPin()) await LockCryptoWeb.setLockPin(lockPin);
+          payloadU8 = await LockCryptoWeb.encrypt(payloadU8, lockPin);
+          updatePinSettingsUI();
+        }
+
+        const localNote = {
+          id: docId,
+          docId: docId,
+          fileName: fileName,
+          name: title,
+          notes: labels,
+          labels: labels,
+          isPinned: isPinned,
+          pinned: isPinned,
+          isTemporary: isTemp,
+          temporary: isTemp,
+          isLocked: isLocked,
+          locked: isLocked,
+          encryptedBase64: isLocked ? LockCryptoWeb.u8ToBase64(payloadU8) : '',
+          mimeType: 'text/plain',
+          fileUrl: '',
+          noteText: isLocked ? '' : body,
+          needsUpload: true,
+          needsMetadataSync: false,
+          timestamp: new Date().toISOString()
+        };
+
         if (state.token) {
-          const folderId = await ensureCleanFilingFolder();
-          const metadata = {
-            name: fileName,
-            parents: [folderId],
-            description: labels,
-            properties: {
-              docId: docId,
-              vaultName: title,
+          try {
+            const folderId = await ensureCleanFilingFolder();
+            const created = await uploadDocBytesToDrive(folderId, {
+              docId,
+              name: title,
               notes: labels,
-              isPinned: isPinned.toString(),
-              isTemporary: isTemp.toString()
+              isPinned,
+              isTemporary: isTemp,
+              isLocked,
+              origMime: 'text/plain',
+              driveFileName: fileName,
+              payloadU8
+            });
+            const fId = created.id;
+            const viewUrl = created.webViewLink || `https://drive.google.com/file/d/${fId}/view`;
+            state.documents.unshift({
+              ...localNote,
+              driveFileId: fId,
+              fileId: fId,
+              driveFileUrl: viewUrl,
+              fileUrl: viewUrl,
+              encryptedBase64: '',
+              noteText: '',
+              needsUpload: false,
+              timestamp: created.createdTime || localNote.timestamp
+            });
+            persistDocuments();
+            renderDocuments();
+            showToast(isLocked ? '🔒 Encrypted note saved to Drive!' : 'Note filed to Google Drive! 📝');
+            syncGoogleDrive(true);
+          } catch (upErr) {
+            console.warn('Note Drive upload failed, saving locally for next sync:', upErr);
+            state.documents.unshift(localNote);
+            persistDocuments();
+            renderDocuments();
+            if (upErr && upErr.status === 401) {
+              showToast('Session expired — note saved locally. Sign in & sync to upload.');
+            } else {
+              showToast('Saved locally (will upload on next sync) 📝');
             }
-          };
-
-          const boundary = '-------note31415926535';
-          const metaPart = `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`;
-          const mediaHeader = `--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n`;
-          const closeDelimiter = `\r\n--${boundary}--`;
-
-          const bodyBlob = new Blob([metaPart, mediaHeader, body, closeDelimiter]);
-
-          const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${state.token}`,
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body: bodyBlob
-          });
-
-          if (!uploadRes.ok) throw new Error('Failed to upload note to Drive');
-          showToast('Note filed to Google Drive! 📝');
-          syncGoogleDrive(true);
+          }
         } else {
-          const localNote = {
-            id: docId,
-            docId: docId,
-            name: title,
-            notes: labels,
-            labels: labels,
-            isPinned: isPinned,
-            pinned: isPinned,
-            isTemporary: isTemp,
-            temporary: isTemp,
-            mimeType: 'text/plain',
-            fileUrl: '',
-            noteText: body,
-            timestamp: new Date().toISOString()
-          };
           state.documents.unshift(localNote);
-          localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+          persistDocuments();
           renderDocuments();
-          showToast('Note filed locally! 📝');
+          showToast(isLocked ? '🔒 Encrypted note saved locally!' : 'Note filed locally! 📝');
         }
       } catch (err) {
         showToast('Error saving note: ' + err.message);
+      }
+    }
+
+    btnSaveNote.addEventListener('click', () => {
+      if (state.isNoteLocked) {
+        const mode = LockCryptoWeb.hasLockPin() ? 'verify' : 'setup';
+        requestPinModal({
+          mode,
+          onSubmit: async (_oldPin, pin) => {
+            if (LockCryptoWeb.hasLockPin() && !(await LockCryptoWeb.verifyLockPin(pin))) {
+              throw new Error('Incorrect PIN');
+            }
+            await executeSaveNote(pin);
+          }
+        });
+      } else {
+        executeSaveNote(null);
       }
     });
 
@@ -2249,10 +3309,63 @@
 
     btnClearCache.addEventListener('click', () => {
       localStorage.removeItem('CLEAN_FILING_DOCS');
+      localStorage.removeItem('CLEAN_FILING_DELETED_IDS');
       state.documents = [];
+      state.deletedIds = [];
+      state.folderIdVerified = false;
       renderDocuments();
       showToast('Cache cleared. Re-syncing...');
       syncGoogleDrive(false);
+    });
+
+    btnManagePin.addEventListener('click', () => {
+      const hasPin = LockCryptoWeb.hasLockPin();
+      requestPinModal({
+        mode: hasPin ? 'change' : 'setup',
+        onSubmit: async (oldPin, newPin) => {
+          if (oldPin) {
+            let reEncryptedCount = 0;
+            for (const doc of state.documents) {
+              if (!isDocLocked(doc)) continue;
+              if (state.token && doc.fileId) {
+                const res = await fetch(`https://www.googleapis.com/drive/v3/files/${doc.fileId}?alt=media&supportsAllDrives=true`, {
+                  headers: { 'Authorization': `Bearer ${state.token}` }
+                });
+                if (!res.ok) throw new Error('Failed to download encrypted Drive file');
+                const encU8 = new Uint8Array(await res.arrayBuffer());
+                if (LockCryptoWeb.isEncrypted(encU8)) {
+                  const plainU8 = await LockCryptoWeb.decrypt(encU8, oldPin);
+                  const reEncU8 = await LockCryptoWeb.encrypt(plainU8, newPin);
+                  const patchRes = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${doc.fileId}?uploadType=media&supportsAllDrives=true`, {
+                    method: 'PATCH',
+                    headers: {
+                      'Authorization': `Bearer ${state.token}`,
+                      'Content-Type': 'application/octet-stream'
+                    },
+                    body: reEncU8
+                  });
+                  if (!patchRes.ok) throw new Error('Failed to re-encrypt Drive file');
+                  reEncryptedCount++;
+                }
+              } else if (doc.encryptedBase64) {
+                const encU8 = LockCryptoWeb.base64ToU8(doc.encryptedBase64);
+                const plainU8 = await LockCryptoWeb.decrypt(encU8, oldPin);
+                const reEncU8 = await LockCryptoWeb.encrypt(plainU8, newPin);
+                doc.encryptedBase64 = LockCryptoWeb.u8ToBase64(reEncU8);
+                reEncryptedCount++;
+              }
+            }
+            localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+            await LockCryptoWeb.setLockPin(newPin);
+            updatePinSettingsUI();
+            showToast(state.lang === 'he' ? `🔒 הקוד שונה (${reEncryptedCount} קבצים עודכנו)` : `🔒 PIN updated (${reEncryptedCount} files re-encrypted)`);
+          } else {
+            await LockCryptoWeb.setLockPin(newPin);
+            updatePinSettingsUI();
+            showToast(state.lang === 'he' ? '🔒 הקוד נשמר' : '🔒 PIN saved');
+          }
+        }
+      });
     });
 
     // Document Card Actions
@@ -2266,6 +3379,189 @@
       return d.isTemporary === true || d.temporary === true || String(d.isTemporary) === 'true';
     }
 
+    function isDocLocked(d) {
+      if (!d) return false;
+      return d.isLocked === true || d.locked === true || String(d.isLocked) === 'true';
+    }
+
+    function findDocRecord(fileId, docId) {
+      return state.documents.find(d => (fileId && (d.fileId === fileId || d.driveFileId === fileId)) || (docId && (d.id === docId || d.docId === docId)));
+    }
+
+    async function fetchDocBytes(doc) {
+      if (state.token && (doc.fileId || doc.driveFileId)) {
+        const fid = doc.fileId || doc.driveFileId;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media&supportsAllDrives=true`, {
+          headers: { 'Authorization': `Bearer ${state.token}` }
+        });
+        if (!res.ok) throw new Error('Failed to fetch file from Google Drive');
+        return new Uint8Array(await res.arrayBuffer());
+      }
+      if (doc.encryptedBase64) return LockCryptoWeb.base64ToU8(doc.encryptedBase64);
+      if (doc.localBase64) return LockCryptoWeb.base64ToU8(doc.localBase64);
+      if (doc.noteText !== undefined) return new TextEncoder().encode(doc.noteText);
+      throw new Error('File bytes not available offline');
+    }
+
+    async function verifyPinForLockedDoc(doc, pin) {
+      const hasLocalPin = LockCryptoWeb.hasLockPin();
+      if (hasLocalPin && !(await LockCryptoWeb.verifyLockPin(pin))) {
+        throw new Error('Incorrect PIN');
+      }
+      try {
+        const rawU8 = await fetchDocBytes(doc);
+        if (LockCryptoWeb.isEncrypted(rawU8)) {
+          await LockCryptoWeb.decrypt(rawU8, pin);
+          if (!hasLocalPin) {
+            await LockCryptoWeb.setLockPin(pin);
+            updatePinSettingsUI();
+          }
+        }
+      } catch (err) {
+        if (err && (err.name === 'OperationError' || /incorrect pin/i.test(err.message || ''))) {
+          throw new Error('Incorrect PIN');
+        }
+        if (!hasLocalPin) {
+          throw err;
+        }
+      }
+    }
+
+    function extFromMimeOrName(mime, fallbackName) {
+      const m = (mime || '').toLowerCase();
+      const raw = (fallbackName || '').trim();
+      const dot = raw.lastIndexOf('.');
+      if (dot > 0 && dot < raw.length - 1) {
+        const ext = raw.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (ext) return ext;
+      }
+      if (m.includes('pdf')) return 'pdf';
+      if (m.includes('text')) return 'txt';
+      if (m.includes('png')) return 'png';
+      return 'jpg';
+    }
+
+    function buildCleanFileName(docName, mime, fallbackName) {
+      const ext = extFromMimeOrName(mime, fallbackName);
+      let base = (docName || '').trim();
+      if (ext && base.toLowerCase().endsWith('.' + ext)) {
+        base = base.slice(0, -(ext.length + 1)).trim();
+      }
+      base = base.replace(/[\\/:*?"<>|\u0000-\u001F]+/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '');
+      if (base.length > 80) base = base.slice(0, 80).replace(/[.\s]+$/g, '');
+      if (!base) base = 'Document';
+      return ext ? `${base}.${ext}` : base;
+    }
+
+    function openLockedDoc(fileId, docId, downloadOnly) {
+      const doc = findDocRecord(fileId, docId);
+      if (!doc) return;
+      requestPinModal({
+        mode: 'verify',
+        onSubmit: async (_oldPin, pin) => {
+          const rawU8 = await fetchDocBytes(doc);
+          let plainU8 = rawU8;
+          if (LockCryptoWeb.isEncrypted(rawU8)) {
+            plainU8 = await LockCryptoWeb.decrypt(rawU8, pin);
+            if (!LockCryptoWeb.hasLockPin()) {
+              await LockCryptoWeb.setLockPin(pin);
+              updatePinSettingsUI();
+            }
+          } else if (LockCryptoWeb.hasLockPin() && !(await LockCryptoWeb.verifyLockPin(pin))) {
+            throw new Error('Incorrect PIN');
+          }
+
+          const mime = doc.mimeType || 'application/octet-stream';
+          const blob = new Blob([plainU8], { type: mime });
+          const blobUrl = URL.createObjectURL(blob);
+          if (downloadOnly) {
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = buildCleanFileName(doc.name || 'document', mime, doc.fileName || '');
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          } else {
+            window.open(blobUrl, '_blank', 'noopener,noreferrer');
+          }
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        }
+      });
+    }
+
+    function toggleLock(fileId, docId, currentLocked) {
+      const doc = findDocRecord(fileId, docId);
+      if (!doc) return;
+      const mode = currentLocked ? 'verify' : (LockCryptoWeb.hasLockPin() ? 'verify' : 'setup');
+      requestPinModal({
+        mode,
+        onSubmit: async (_oldPin, pin) => {
+          if (!currentLocked && LockCryptoWeb.hasLockPin() && !(await LockCryptoWeb.verifyLockPin(pin))) {
+            throw new Error('Incorrect PIN');
+          }
+          const rawU8 = await fetchDocBytes(doc);
+          const nextLocked = !currentLocked;
+          let finalU8;
+          if (nextLocked) {
+            if (!LockCryptoWeb.hasLockPin()) await LockCryptoWeb.setLockPin(pin);
+            finalU8 = await LockCryptoWeb.encrypt(rawU8, pin);
+            updatePinSettingsUI();
+          } else {
+            finalU8 = LockCryptoWeb.isEncrypted(rawU8) ? await LockCryptoWeb.decrypt(rawU8, pin) : rawU8;
+            if (!LockCryptoWeb.hasLockPin()) {
+              await LockCryptoWeb.setLockPin(pin);
+              updatePinSettingsUI();
+            }
+          }
+
+          const origMime = doc.mimeType || 'application/octet-stream';
+          if (state.token && (doc.fileId || doc.driveFileId)) {
+            const fid = doc.fileId || doc.driveFileId;
+            const mediaRes = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media&supportsAllDrives=true`, {
+              method: 'PATCH',
+              headers: {
+                'Authorization': `Bearer ${state.token}`,
+                'Content-Type': nextLocked ? 'application/octet-stream' : origMime
+              },
+              body: finalU8
+            });
+            if (!mediaRes.ok) throw new Error('Failed to update encrypted content on Drive');
+
+            const propRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?supportsAllDrives=true`, {
+              method: 'PATCH',
+              headers: {
+                'Authorization': `Bearer ${state.token}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                properties: {
+                  isLocked: nextLocked.toString(),
+                  origMimeType: origMime
+                }
+              })
+            });
+            if (!propRes.ok) throw new Error('Failed to update lock status on Drive');
+          } else {
+            if (nextLocked) {
+              doc.encryptedBase64 = LockCryptoWeb.u8ToBase64(finalU8);
+              doc.noteText = '';
+            } else {
+              if (origMime.startsWith('text/')) {
+                doc.noteText = new TextDecoder().decode(finalU8);
+              }
+              doc.encryptedBase64 = '';
+            }
+          }
+
+          doc.isLocked = nextLocked;
+          doc.locked = nextLocked;
+          localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+          renderDocuments();
+          showToast(nextLocked ? (state.lang === 'he' ? '🔒 הקובץ ננעל והוצפן' : '🔒 File locked & encrypted') : (state.lang === 'he' ? '🔓 הנעילה הוסרה' : '🔓 File unlocked'));
+        }
+      });
+    }
+
     async function toggleTemporary(fileId, docId, currentTemp) {
       const nextTemp = !currentTemp;
 
@@ -2273,13 +3569,14 @@
       if (target) {
         target.isTemporary = nextTemp;
         target.temporary = nextTemp;
-        localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+        if (!state.token || !fileId) target.needsMetadataSync = true;
+        persistDocuments();
         renderDocuments();
       }
 
       if (state.token && fileId) {
         try {
-          await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
             method: 'PATCH',
             headers: {
               'Authorization': `Bearer ${state.token}`,
@@ -2289,9 +3586,17 @@
               properties: { isTemporary: nextTemp.toString() }
             })
           });
+          if (!res.ok) {
+            if (res.status === 401) handleAuthError('Session expired (401). Please Sign in / Re-Authorize in Settings.', 401);
+            throw new Error(`HTTP ${res.status}`);
+          }
           showToast(nextTemp ? (state.lang === 'he' ? '⏳ סומן כזמני' : '⏳ Marked as Temporary') : (state.lang === 'he' ? 'הוסר סימון זמני' : 'Removed Temporary tag'));
         } catch (err) {
-          showToast('Failed to update temporary flag on Drive: ' + err.message);
+          if (target) {
+            target.needsMetadataSync = true;
+            persistDocuments();
+          }
+          showToast('Saved locally — will sync temporary flag later: ' + err.message);
         }
       } else {
         showToast(nextTemp ? (state.lang === 'he' ? '⏳ סומן כזמני (מקומי)' : '⏳ Marked Temporary locally') : (state.lang === 'he' ? 'הוסר סימון זמני' : 'Removed Temporary tag'));
@@ -2306,13 +3611,14 @@
       if (target) {
         target.isPinned = nextPinned;
         target.pinned = nextPinned;
-        localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+        if (!state.token || !fileId) target.needsMetadataSync = true;
+        persistDocuments();
         renderDocuments();
       }
 
       if (state.token && fileId) {
         try {
-          await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
             method: 'PATCH',
             headers: {
               'Authorization': `Bearer ${state.token}`,
@@ -2322,9 +3628,17 @@
               properties: { isPinned: nextPinned.toString() }
             })
           });
+          if (!res.ok) {
+            if (res.status === 401) handleAuthError('Session expired (401). Please Sign in / Re-Authorize in Settings.', 401);
+            throw new Error(`HTTP ${res.status}`);
+          }
           showToast(nextPinned ? '📌 Pinned to Essentials' : '📍 Unpinned');
         } catch (err) {
-          showToast('Failed to update pin on Drive: ' + err.message);
+          if (target) {
+            target.needsMetadataSync = true;
+            persistDocuments();
+          }
+          showToast('Saved locally — will sync pin later: ' + err.message);
         }
       } else {
         showToast(nextPinned ? '📌 Pinned locally' : '📍 Unpinned');
@@ -2332,11 +3646,27 @@
     }
 
     function openRename(docId, fileId, name, labels) {
-      editDocId.value = docId;
-      editFileId.value = fileId;
-      editDocName.value = name;
-      editLabels.value = labels;
-      openModal('renameModal');
+      const target = findDocRecord(fileId, docId);
+      const launch = () => {
+        editDocId.value = docId;
+        editFileId.value = fileId;
+        editDocName.value = name;
+        editLabels.value = labels;
+        openModal('renameModal');
+      };
+      if (target && isDocLocked(target)) {
+        requestPinModal({
+          mode: 'verify',
+          onSubmit: async (_oldPin, pin) => {
+            await verifyPinForLockedDoc(target, pin);
+          },
+          onAfterClose: () => {
+            launch();
+          }
+        });
+      } else {
+        launch();
+      }
     }
 
     btnSaveRename.addEventListener('click', async () => {
@@ -2354,30 +3684,40 @@
         target.name = newName;
         target.notes = newLabels;
         target.labels = newLabels;
-        localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
+        target.fileName = buildCleanFileName(newName, target.mimeType || '', target.fileName || '');
+        if (!state.token || !fileId) target.needsMetadataSync = true;
+        persistDocuments();
         renderDocuments();
       }
 
       if (state.token && fileId) {
         showToast('Updating on Google Drive...');
         try {
-          await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
             method: 'PATCH',
             headers: {
               'Authorization': `Bearer ${state.token}`,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-              name: newName,
+              name: buildCleanFileName(newName, target?.mimeType || '', target?.fileName || ''),
               properties: {
                 vaultName: newName,
                 notes: newLabels
               }
             })
           });
+          if (!res.ok) {
+            if (res.status === 401) handleAuthError('Session expired (401). Please Sign in / Re-Authorize in Settings.', 401);
+            throw new Error(`HTTP ${res.status}`);
+          }
           showToast('Updated successfully! 🗄️');
         } catch (err) {
-          showToast('Update error: ' + err.message);
+          if (target) {
+            target.needsMetadataSync = true;
+            persistDocuments();
+          }
+          showToast('Saved locally — will sync rename later: ' + err.message);
         }
       } else {
         showToast('Updated locally!');
@@ -2385,45 +3725,101 @@
     });
 
     async function deleteDocument(fileId, docId) {
-      if (!confirm('Are you sure you want to delete this document from Cabinet & Drive?')) return;
+      const target = findDocRecord(fileId, docId);
+      const performDelete = async () => {
+        if (!confirm('Are you sure you want to delete this document from Cabinet & Drive?')) return;
 
-      state.documents = state.documents.filter(d => !((fileId && (d.fileId === fileId || d.driveFileId === fileId)) || (docId && (d.id === docId || d.docId === docId))));
-      localStorage.setItem('CLEAN_FILING_DOCS', JSON.stringify(state.documents));
-      renderDocuments();
+        state.documents = state.documents.filter(d => !((fileId && (d.fileId === fileId || d.driveFileId === fileId)) || (docId && (d.id === docId || d.docId === docId))));
+        persistDocuments();
+        renderDocuments();
 
-      if (state.token && fileId) {
-        showToast('Deleting from Google Drive...');
-        try {
-          await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${state.token}` }
-          });
-          showToast('Deleted from Google Drive');
-        } catch (err) {
-          showToast('Delete error: ' + err.message);
+        const queueDeletion = () => {
+          if (fileId && !state.deletedIds.includes(fileId)) state.deletedIds.push(fileId);
+          if (docId && !state.deletedIds.includes(docId)) state.deletedIds.push(docId);
+          persistDeletedIds();
+        };
+
+        if (state.token && fileId) {
+          showToast('Deleting from Google Drive...');
+          try {
+            const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${state.token}` }
+            });
+            if (!res.ok && res.status !== 404) {
+              if (res.status === 401) handleAuthError('Session expired (401). Please Sign in / Re-Authorize in Settings.', 401);
+              throw new Error(`HTTP ${res.status}`);
+            }
+            showToast('Deleted from Google Drive');
+          } catch (err) {
+            queueDeletion();
+            showToast('Deleted locally (queued Drive delete for next sync): ' + err.message);
+          }
+        } else {
+          if (fileId) queueDeletion();
+          showToast('Deleted');
         }
+      };
+
+      if (target && isDocLocked(target)) {
+        requestPinModal({
+          mode: 'verify',
+          onSubmit: async (_oldPin, pin) => {
+            await verifyPinForLockedDoc(target, pin);
+          },
+          onAfterClose: () => {
+            performDelete();
+          }
+        });
       } else {
-        showToast('Deleted');
+        await performDelete();
       }
     }
 
     // Search and Filter Handlers
     cabinetSearch.addEventListener('input', renderDocuments);
     function updateFilterButtonStyles() {
-      btnFilterPinned.style.opacity = state.filterPinnedOnly ? '1' : '0.45';
-      btnFilterPinned.style.color = state.filterPinnedOnly ? 'var(--red-pin)' : 'var(--text-faint)';
-      btnFilterTemp.style.opacity = state.filterTempOnly ? '1' : '0.45';
-      btnFilterTemp.style.color = state.filterTempOnly ? 'var(--amber)' : 'var(--text-faint)';
+      const t = I18N[state.lang] || I18N.en;
+      if (tabPinned) {
+        tabPinned.classList.toggle('active-pinned', state.filterPinnedOnly);
+        tabPinned.setAttribute('aria-pressed', state.filterPinnedOnly ? 'true' : 'false');
+        tabPinned.title = state.filterPinnedOnly ? t.filterAll : t.filterPinnedOnly;
+      }
+      if (tabTemp) {
+        tabTemp.classList.toggle('active-temp', state.filterTempOnly);
+        tabTemp.setAttribute('aria-pressed', state.filterTempOnly ? 'true' : 'false');
+        tabTemp.title = state.filterTempOnly ? t.filterAll : t.filterTempOnly;
+      }
+      if (tabLocked) {
+        tabLocked.classList.toggle('active-locked', state.filterLockedOnly);
+        tabLocked.setAttribute('aria-pressed', state.filterLockedOnly ? 'true' : 'false');
+        tabLocked.title = state.filterLockedOnly ? t.filterAll : t.filterLockedOnly;
+      }
     }
-    btnFilterPinned.addEventListener('click', () => {
+    tabPinned.addEventListener('click', () => {
       state.filterPinnedOnly = !state.filterPinnedOnly;
-      if (state.filterPinnedOnly) state.filterTempOnly = false;
+      if (state.filterPinnedOnly) {
+        state.filterTempOnly = false;
+        state.filterLockedOnly = false;
+      }
       updateFilterButtonStyles();
       renderDocuments();
     });
-    btnFilterTemp.addEventListener('click', () => {
+    tabTemp.addEventListener('click', () => {
       state.filterTempOnly = !state.filterTempOnly;
-      if (state.filterTempOnly) state.filterPinnedOnly = false;
+      if (state.filterTempOnly) {
+        state.filterPinnedOnly = false;
+        state.filterLockedOnly = false;
+      }
+      updateFilterButtonStyles();
+      renderDocuments();
+    });
+    tabLocked.addEventListener('click', () => {
+      state.filterLockedOnly = !state.filterLockedOnly;
+      if (state.filterLockedOnly) {
+        state.filterPinnedOnly = false;
+        state.filterTempOnly = false;
+      }
       updateFilterButtonStyles();
       renderDocuments();
     });
@@ -2444,6 +3840,7 @@
       let filtered = state.documents.filter(doc => {
         if (state.filterPinnedOnly && !isDocPinned(doc)) return false;
         if (state.filterTempOnly && !isDocTemp(doc)) return false;
+        if (state.filterLockedOnly && !isDocLocked(doc)) return false;
         const name = (doc.name || '').toLowerCase();
         const labels = (doc.labels || doc.notes || '').toLowerCase();
         return !query || name.includes(query) || labels.includes(query);
@@ -2461,19 +3858,14 @@
 
       docCountBadge.textContent = typeof t.docCount === 'function' ? t.docCount(state.documents.length) : `${state.documents.length} documents`;
 
-      // Render Pinned Bar
-      const pinned = state.documents.filter(d => isDocPinned(d));
-      if (pinned.length > 0 && !state.filterPinnedOnly && !state.filterTempOnly) {
-        pinnedBar.style.display = 'flex';
-        pinnedBar.innerHTML = pinned.map(doc => `
-          <div class="pinned-pill" onclick="viewDocUrl('${doc.fileUrl || doc.driveFileUrl || ''}')">
-            <span>📌</span>
-            <span>${escapeHtml(doc.name || 'Document')}</span>
-          </div>
-        `).join('');
-      } else {
-        pinnedBar.style.display = 'none';
-      }
+      // Update Category Filter Tab counts & active states
+      const pinnedCount = state.documents.filter(d => isDocPinned(d)).length;
+      const tempCount = state.documents.filter(d => isDocTemp(d)).length;
+      const lockedCount = state.documents.filter(d => isDocLocked(d)).length;
+      if (countTabPinned) countTabPinned.textContent = pinnedCount;
+      if (countTabTemp) countTabTemp.textContent = tempCount;
+      if (countTabLocked) countTabLocked.textContent = lockedCount;
+      updateFilterButtonStyles();
 
       if (filtered.length === 0) {
         const emptyMsg = state.documents.length === 0 ? t.emptyCabinet : t.noMatching;
@@ -2496,16 +3888,21 @@
         const docId = doc.docId || doc.id || '';
         const isPinned = isDocPinned(doc);
         const isTemp = isDocTemp(doc);
+        const isLocked = isDocLocked(doc);
         const icon = getFileTypeIcon(doc);
 
         return `
-          <div class="doc-card ${isPinned ? 'pinned' : (isTemp ? 'temporary' : '')}">
+          <div class="doc-card ${isLocked ? 'locked' : (isPinned ? 'pinned' : (isTemp ? 'temporary' : ''))}">
             <div class="doc-header">
               <div class="doc-name-group">
                 <span class="doc-type-icon">${icon}</span>
                 <div class="doc-name" title="${name}">${name}</div>
+                ${isLocked ? `<span title="Locked" style="font-size: 0.85rem;">🔒</span>` : ''}
               </div>
               <div style="display: flex; align-items: center; gap: 4px;">
+                <button class="btn-action-icon ${isLocked ? 'lock-btn' : ''}" title="${isLocked ? (state.lang === 'he' ? 'הסר נעילה' : 'Unlock') : t.lockWithPin}" style="${isLocked ? '' : 'opacity: 0.45;'}" onclick="toggleLock('${fileId}', '${docId}', ${isLocked})">
+                  ${isLocked ? '🔒' : '🔓'}
+                </button>
                 <button class="btn-action-icon ${isTemp ? 'temp-btn' : ''}" title="${isTemp ? (state.lang === 'he' ? 'הסר סימון זמני' : 'Remove Temporary') : t.markTemporary}" style="${isTemp ? '' : 'opacity: 0.45;'}" onclick="toggleTemporary('${fileId}', '${docId}', ${isTemp})">
                   ⏳
                 </button>
@@ -2522,18 +3919,27 @@
             ` : ''}
 
             <div class="doc-actions">
-              ${fileUrl ? `
-                <a href="${fileUrl}" target="_blank" rel="noopener noreferrer" class="btn-action view">
-                  👁️ ${t.btnOpen}
-                </a>
-              ` : `
-                <span class="btn-action" style="opacity: 0.6; cursor: default;">Offline</span>
-              `}
-              ${fileId ? `
-                <a href="https://drive.google.com/uc?export=download&id=${fileId}" target="_blank" class="btn-action">
+              ${isLocked ? `
+                <button type="button" class="btn-action view" onclick="openLockedDoc('${fileId}', '${docId}', false)">
+                  🔒 ${t.btnOpen}
+                </button>
+                <button type="button" class="btn-action" onclick="openLockedDoc('${fileId}', '${docId}', true)">
                   📥 ${t.btnDownload}
-                </a>
-              ` : ''}
+                </button>
+              ` : `
+                ${fileUrl ? `
+                  <a href="${fileUrl}" target="_blank" rel="noopener noreferrer" class="btn-action view">
+                    👁️ ${t.btnOpen}
+                  </a>
+                ` : `
+                  <span class="btn-action" style="opacity: 0.75; cursor: default;">${doc.needsUpload ? '⏳ Pending sync' : 'Local'}</span>
+                `}
+                ${fileId ? `
+                  <a href="https://drive.google.com/uc?export=download&id=${fileId}" target="_blank" class="btn-action">
+                    📥 ${t.btnDownload}
+                  </a>
+                ` : ''}
+              `}
               <button class="btn-action-icon" title="${t.btnRename}" onclick="openRename('${docId}', '${fileId}', '${escapeAttr(doc.name || '')}', '${escapeAttr(labels)}')">
                 ✏️
               </button>
@@ -2562,4 +3968,5 @@
     init();
   </script>
 </body>
+
 </html>

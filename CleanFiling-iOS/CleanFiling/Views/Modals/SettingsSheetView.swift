@@ -10,6 +10,7 @@ struct SettingsSheetView: View {
     @State private var ownerEmailInput = ""
     @State private var isSharing = false
     @State private var shareInviteURL: ShareSheetItem?
+    @State private var showPinSheet = false
 
     private var s: AppStrings { lang.strings }
     private var isLocalActive: Bool { repo.activeCloudMode == .localOnly }
@@ -51,7 +52,38 @@ struct SettingsSheetView: View {
                             .stroke(CleanFilingTheme.borderColor, lineWidth: 1)
                     )
 
-                    // 2. Local Only Card
+                    // 2. Locked Files PIN Card
+                    HStack(spacing: 10) {
+                        Text("🔒").font(.system(size: 18))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.pinSectionTitle)
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(CleanFilingTheme.textDark)
+                            Text(repo.hasLockPin() ? s.pinConfiguredDesc : s.pinNotSetDesc)
+                                .font(.system(size: 11.5))
+                                .foregroundColor(CleanFilingTheme.textSubtle)
+                        }
+                        Spacer()
+                        Button(action: { showPinSheet = true }) {
+                            Text(repo.hasLockPin() ? s.changePinBtn : s.setPinBtn)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(CleanFilingTheme.lockBlue)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(14)
+                    .background(CleanFilingTheme.surfaceRaised)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(CleanFilingTheme.borderColor, lineWidth: 1)
+                    )
+
+                    // 3. Local Only Card
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             HStack(spacing: 8) {
@@ -357,6 +389,26 @@ struct SettingsSheetView: View {
             }
             .sheet(item: $shareInviteURL) { item in
                 ShareSheetView(activityItems: [item.url])
+            }
+            .sheet(isPresented: $showPinSheet) {
+                let isChange = repo.hasLockPin()
+                PinCodeSheetView(
+                    isSetupMode: !isChange,
+                    isChangeMode: isChange,
+                    onVerifyCurrentPin: { repo.verifyLockPin($0) },
+                    onSubmitPin: { oldPin, newPin in
+                        if isChange {
+                            let reencrypted = try await repo.changeLockPin(oldPin: oldPin ?? "", newPin: newPin)
+                            if reencrypted > 0 && repo.hasCloudConnection {
+                                Task { await repo.syncWithCloud(silent: true) }
+                            }
+                        } else {
+                            try repo.setLockPin(newPin)
+                        }
+                        repo.showToast(s.pinConfiguredDesc)
+                    }
+                )
+                .environment(\.layoutDirection, lang.layoutDirection)
             }
         }
     }

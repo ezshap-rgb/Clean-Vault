@@ -8,6 +8,7 @@ struct TemporaryView: View {
     let onOpenDoc: (FilingDocument) -> Void
     let onShareDoc: (FilingDocument) -> Void
     let onEditDoc: (FilingDocument) -> Void
+    let onToggleLock: (FilingDocument) -> Void
     let onDeleteDoc: (FilingDocument) -> Void
 
     private var s: AppStrings { lang.strings }
@@ -78,6 +79,7 @@ struct TemporaryView: View {
                                         Task { await repo.syncWithCloud(silent: true) }
                                     }
                                 },
+                                onToggleLock: { onToggleLock(doc) },
                                 onDelete: { onDeleteDoc(doc) }
                             )
                         }

@@ -63,6 +63,7 @@ struct AppStrings {
     var labelsPlaceholder: String { isHebrew ? "לדוגמה: מיסים, רפואי, דחוף..." : "e.g. taxes, medical, urgent..." }
     var pinToEssentials: String { isHebrew ? "נעץ לחשובים" : "Pin to Essentials" }
     var markAsTemporary: String { isHebrew ? "סמן כזמני" : "Mark as Temporary" }
+    var lockWithPin: String { isHebrew ? "נעל עם קוד (4 ספרות)" : "Lock with 4-Digit PIN" }
     var fileToCabinet: String { isHebrew ? "תייק לארכיון 🗄️" : "File to Cabinet 🗄️" }
     var cancelRetake: String { isHebrew ? "ביטול / צילום מחדש" : "Cancel / Retake" }
     var filedSuccessToast: String { isHebrew ? "תויק לארכיון! 🗄️" : "Filed to Cabinet! 🗄️" }
@@ -90,6 +91,34 @@ struct AppStrings {
             ? "הקש על אייקון שעון החול בכל מסמך בארכיון\nכדי לסמן קבצים זמניים כמו הזמנות לאירועים."
             : "Tap the hourglass icon on any file in your cabinet\nfor short-term items like invitations."
     }
+
+    // Locked Files & PIN
+    var lockedHeader: String { isHebrew ? "🔒 קבצים נעולים" : "🔒 Locked" }
+    func lockedCount(_ count: Int) -> String {
+        isHebrew ? "\(count) נעולים" : "\(count) locked"
+    }
+    var noLockedTitle: String { isHebrew ? "אין קבצים נעולים עדיין" : "No locked files yet" }
+    var noLockedSubtitle: String {
+        isHebrew
+            ? "הקש על אייקון המנעול בכל מסמך בארכיון\nכדי להצפין אותו עם קוד בן 4 ספרות."
+            : "Tap the lock icon on any file in your cabinet\nto encrypt it with a 4-digit PIN."
+    }
+    var lockedFilterPill: String { isHebrew ? "נעולים" : "Locked" }
+    var pinSectionTitle: String { isHebrew ? "קוד נעילה (4 ספרות)" : "Locked Files PIN" }
+    var pinConfiguredDesc: String { isHebrew ? "מוגדר • מוצפן מקומית וב-Drive" : "Configured • Encrypted locally & on Drive" }
+    var pinNotSetDesc: String { isHebrew ? "לא הוגדר עדיין" : "Not set yet" }
+    var setPinBtn: String { isHebrew ? "הגדר קוד" : "Set PIN" }
+    var changePinBtn: String { isHebrew ? "שנה קוד" : "Change PIN" }
+    var enterCurrentPin: String { isHebrew ? "הזן קוד נוכחי" : "Enter Current PIN" }
+    var enterNewPin: String { isHebrew ? "הזן קוד חדש (4 ספרות)" : "Enter New 4-Digit PIN" }
+    var createPin: String { isHebrew ? "צור קוד נעילה (4 ספרות)" : "Create 4-Digit PIN" }
+    var enterPin: String { isHebrew ? "הזן קוד (4 ספרות)" : "Enter 4-Digit PIN" }
+    var confirmPin: String { isHebrew ? "אשר את הקוד החדש" : "Confirm 4-Digit PIN" }
+    var incorrectPin: String { isHebrew ? "קוד שגוי" : "Incorrect PIN" }
+    var pinsDoNotMatch: String { isHebrew ? "הקודים אינם תואמים" : "PINs do not match" }
+    var fileLockedToast: String { isHebrew ? "🔒 הקובץ ננעל והוצפן" : "🔒 File locked & encrypted" }
+    var fileUnlockedToast: String { isHebrew ? "🔓 הנעילה הוסרה" : "🔓 File unlocked" }
+    var filedLockedToast: String { isHebrew ? "🔒 נשמר וננעל בארכיון!" : "🔒 Filed & encrypted in Cabinet!" }
 
     // Cabinet
     var cabinetHeader: String { isHebrew ? "ארכיון מסמכים" : "File Cabinet" }
@@ -210,6 +239,8 @@ struct AppStrings {
 enum FilenameSanitizer {
     private static let noteTitleRegex = try? NSRegularExpression(pattern: "[^a-zA-Z0-9\\u0590-\\u05FF._ -]", options: [])
     private static let safeSlugRegex = try? NSRegularExpression(pattern: "[^a-zA-Z0-9\\u0590-\\u05FF_-]", options: [])
+    private static let illegalFileCharRegex = try? NSRegularExpression(pattern: "[/\\\\:*?\"<>|\\u0000-\\u001F]+", options: [])
+    private static let multiSpaceRegex = try? NSRegularExpression(pattern: "\\s+", options: [])
 
     static func sanitizeNoteTitle(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -224,5 +255,32 @@ enum FilenameSanitizer {
         guard let regex = safeSlugRegex else { return fallback }
         let range = NSRange(target.startIndex..., in: target)
         return regex.stringByReplacingMatches(in: target, options: [], range: range, withTemplate: "_")
+    }
+
+    static func sanitizeFileBaseName(_ raw: String, ext: String = "", fallback: String = "Document") -> String {
+        var clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanExt = ext.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if !cleanExt.isEmpty, clean.lowercased().hasSuffix(".\(cleanExt.lowercased())") {
+            clean = String(clean.dropLast(cleanExt.count + 1)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if !clean.isEmpty, let illegalRegex = illegalFileCharRegex {
+            let range = NSRange(clean.startIndex..., in: clean)
+            clean = illegalRegex.stringByReplacingMatches(in: clean, options: [], range: range, withTemplate: " ")
+        }
+        if !clean.isEmpty, let spaceRegex = multiSpaceRegex {
+            let range = NSRange(clean.startIndex..., in: clean)
+            clean = spaceRegex.stringByReplacingMatches(in: clean, options: [], range: range, withTemplate: " ")
+        }
+        clean = clean.trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        if clean.count > 80 {
+            clean = String(clean.prefix(80)).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        }
+        return clean.isEmpty ? fallback : clean
+    }
+
+    static func withExtension(_ raw: String, ext: String) -> String {
+        let cleanExt = ext.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let base = sanitizeFileBaseName(raw, ext: cleanExt)
+        return cleanExt.isEmpty ? base : "\(base).\(cleanExt)"
     }
 }

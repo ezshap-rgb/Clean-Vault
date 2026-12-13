@@ -18,6 +18,8 @@ struct FileIntakeView: View {
     @State private var labelsText = ""
     @State private var isPinned = false
     @State private var isTemporary = false
+    @State private var isLocked = false
+    @State private var showLockPinSheet = false
 
     @State private var showScanner = false
     @State private var showCamera = false
@@ -155,7 +157,15 @@ struct FileIntakeView: View {
                                 VStack(spacing: 10) {
                                     Text(selectedMimeType.contains("pdf") ? "📄" : "📝")
                                         .font(.system(size: 54))
-                                    Text(selectedTempURL?.lastPathComponent ?? "")
+                                    let typedName = docNameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    let previewExt = selectedTempURL?.pathExtension ?? ""
+                                    let previewLabel: String = {
+                                        if !typedName.isEmpty {
+                                            return FilenameSanitizer.withExtension(typedName, ext: previewExt)
+                                        }
+                                        return selectedMimeType.contains("pdf") ? s.pdfLabel : s.quickNoteTitle
+                                    }()
+                                    Text(previewLabel)
                                         .font(.system(size: 13.5, weight: .bold))
                                         .foregroundColor(CleanFilingTheme.textDark)
                                         .lineLimit(2)
@@ -218,8 +228,37 @@ struct FileIntakeView: View {
                         }
                         .buttonStyle(.plain)
 
+                        // Lock with 4-Digit PIN Toggle
+                        Button(action: { isLocked.toggle() }) {
+                            HStack {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "lock.fill")
+                                        .foregroundColor(isLocked ? CleanFilingTheme.lockBlue : CleanFilingTheme.textSubtle.opacity(0.5))
+                                    Text(s.lockWithPin)
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundColor(isLocked ? CleanFilingTheme.lockBlue : CleanFilingTheme.textSubtle)
+                                }
+                                Spacer()
+                                Toggle("", isOn: $isLocked)
+                                    .labelsHidden()
+                                    .tint(CleanFilingTheme.lockBlue)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(isLocked ? CleanFilingTheme.softBlueBg : CleanFilingTheme.cardWhite)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
+                        }
+                        .buttonStyle(.plain)
+
                         // File to Cabinet Button
-                        Button(action: fileCurrentSelection) {
+                        Button(action: {
+                            if isLocked {
+                                showLockPinSheet = true
+                            } else {
+                                fileCurrentSelection(lockPin: nil)
+                            }
+                        }) {
                             Text(s.fileToCabinet)
                                 .font(.system(size: 16, weight: .bold))
                                 .foregroundColor(.white)
@@ -313,6 +352,23 @@ struct FileIntakeView: View {
             }
             .environment(\.layoutDirection, lang.layoutDirection)
         }
+        .sheet(isPresented: $showLockPinSheet) {
+            PinCodeSheetView(
+                isSetupMode: !repo.hasLockPin(),
+                isChangeMode: false,
+                onVerifyCurrentPin: { repo.verifyLockPin($0) },
+                onSubmitPin: { _, pin in
+                    if repo.hasLockPin() && !repo.verifyLockPin(pin) {
+                        throw LockCryptoError.incorrectPin
+                    }
+                    if !repo.hasLockPin() {
+                        try repo.setLockPin(pin)
+                    }
+                    try saveSelectionNow(lockPin: pin)
+                }
+            )
+            .environment(\.layoutDirection, lang.layoutDirection)
+        }
     }
 
     private func formatPillButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -380,7 +436,7 @@ struct FileIntakeView: View {
         }
     }
 
-    private func fileCurrentSelection() {
+    private func saveSelectionNow(lockPin: String?) throws {
         guard let url = selectedTempURL else { return }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -390,26 +446,34 @@ struct FileIntakeView: View {
             ? fallbackName
             : docNameText.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        try repo.saveFileToCabinet(
+            name: finalName,
+            notes: labelsText,
+            isPinned: isPinned,
+            isTemporary: isTemporary,
+            isLocked: lockPin != nil,
+            lockPin: lockPin,
+            sourceURL: url,
+            mimeType: selectedMimeType
+        )
+        let didLock = (lockPin != nil)
+        selectedTempURL = nil
+        previewImage = nil
+        docNameText = ""
+        labelsText = ""
+        isPinned = false
+        isTemporary = false
+        isLocked = false
+        repo.showToast(didLock ? s.filedLockedToast : s.filedSuccessToast)
+        onFiled()
+        if repo.hasCloudConnection {
+            Task { await repo.syncWithCloud(silent: true) }
+        }
+    }
+
+    private func fileCurrentSelection(lockPin: String? = nil) {
         do {
-            try repo.saveFileToCabinet(
-                name: finalName,
-                notes: labelsText,
-                isPinned: isPinned,
-                isTemporary: isTemporary,
-                sourceURL: url,
-                mimeType: selectedMimeType
-            )
-            selectedTempURL = nil
-            previewImage = nil
-            docNameText = ""
-            labelsText = ""
-            isPinned = false
-            isTemporary = false
-            repo.showToast(s.filedSuccessToast)
-            onFiled()
-            if repo.hasCloudConnection {
-                Task { await repo.syncWithCloud(silent: true) }
-            }
+            try saveSelectionNow(lockPin: lockPin)
         } catch {
             repo.showToast(error.localizedDescription)
         }

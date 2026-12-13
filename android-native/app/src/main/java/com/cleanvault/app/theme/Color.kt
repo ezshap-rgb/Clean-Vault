@@ -63,6 +63,9 @@ val AmberGold = Color(0xFFFB8500)
 val EmeraldGreen = Color(0xFF10B981)
 val RoseRed = Color(0xFFEF4444)
 val RedPin = Color(0xFFEF4444)
+val LockBlue = Color(0xFF2563EB)
+val SoftBlueBg = Color(0xFFEFF6FF)
+val LockIconGlow = Color(0xFFBAE6FD)
 
 val TextMain = TextDark
 val TextMuted = TextSubtle

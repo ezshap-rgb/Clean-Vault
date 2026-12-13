@@ -12,10 +12,14 @@ struct RootView: View {
     @State private var docToRename: FilingDocument?
     @State private var docToDelete: FilingDocument?
     @State private var noteDocToView: FilingDocument?
+    @State private var activeNoteText: String?
+    @State private var activeNotePin: String?
     @State private var isEditingNote = false
 
     @State private var quickLookItem: QuickLookItem?
     @State private var shareItem: ShareSheetItem?
+    @State private var pendingPinAction: PendingPinAction?
+    @State private var postPinContinuation: (() -> Void)?
 
     private var s: AppStrings { lang.strings }
 
@@ -31,6 +35,7 @@ struct RootView: View {
                         onOpenFileIn: { currentScreen = .fileIn },
                         onOpenEssentials: { currentScreen = .essentials },
                         onOpenTemporary: { currentScreen = .temporary },
+                        onOpenLocked: { currentScreen = .locked },
                         onOpenCabinet: { currentScreen = .cabinet },
                         onOpenSettings: { showSettings = true }
                     )
@@ -45,7 +50,8 @@ struct RootView: View {
                         onOpenDoc: { handleOpenDoc($0) },
                         onShareDoc: { handleShareDoc($0) },
                         onEditDoc: { handleEditDoc($0) },
-                        onDeleteDoc: { docToDelete = $0 }
+                        onToggleLock: { handleToggleLock($0) },
+                        onDeleteDoc: { handleDeleteDoc($0) }
                     )
                 case .temporary:
                     TemporaryView(
@@ -53,7 +59,17 @@ struct RootView: View {
                         onOpenDoc: { handleOpenDoc($0) },
                         onShareDoc: { handleShareDoc($0) },
                         onEditDoc: { handleEditDoc($0) },
-                        onDeleteDoc: { docToDelete = $0 }
+                        onToggleLock: { handleToggleLock($0) },
+                        onDeleteDoc: { handleDeleteDoc($0) }
+                    )
+                case .locked:
+                    LockedView(
+                        onBack: { currentScreen = .home },
+                        onOpenDoc: { handleOpenDoc($0) },
+                        onShareDoc: { handleShareDoc($0) },
+                        onEditDoc: { handleEditDoc($0) },
+                        onToggleLock: { handleToggleLock($0) },
+                        onDeleteDoc: { handleDeleteDoc($0) }
                     )
                 case .cabinet:
                     CabinetView(
@@ -62,7 +78,8 @@ struct RootView: View {
                         onOpenDoc: { handleOpenDoc($0) },
                         onShareDoc: { handleShareDoc($0) },
                         onEditDoc: { handleEditDoc($0) },
-                        onDeleteDoc: { docToDelete = $0 }
+                        onToggleLock: { handleToggleLock($0) },
+                        onDeleteDoc: { handleDeleteDoc($0) }
                     )
                 }
             }
@@ -100,8 +117,101 @@ struct RootView: View {
                 .environment(\.layoutDirection, lang.layoutDirection)
         }
         .sheet(item: $noteDocToView) { doc in
-            NoteViewerSheetView(doc: doc, startInEditMode: isEditingNote)
-                .environment(\.layoutDirection, lang.layoutDirection)
+            NoteViewerSheetView(
+                doc: doc,
+                startInEditMode: isEditingNote,
+                initialText: activeNoteText,
+                lockPin: activeNotePin
+            )
+            .environment(\.layoutDirection, lang.layoutDirection)
+        }
+        .sheet(item: $pendingPinAction, onDismiss: {
+            if let next = postPinContinuation {
+                postPinContinuation = nil
+                next()
+            }
+        }) { action in
+            let needsSetup: Bool = {
+                if case .lock = action { return !repo.hasLockPin() }
+                return false
+            }()
+            PinCodeSheetView(
+                isSetupMode: needsSetup,
+                isChangeMode: false,
+                onVerifyCurrentPin: { repo.verifyLockPin($0) },
+                onSubmitPin: { _, pin in
+                    switch action {
+                    case .open(let doc):
+                        if doc.isTextNote {
+                            let text = try await repo.readNoteText(for: doc, pin: pin)
+                            postPinContinuation = {
+                                activeNoteText = text
+                                activeNotePin = pin
+                                isEditingNote = false
+                                noteDocToView = doc
+                            }
+                        } else {
+                            let tempURL = try await repo.prepareDecryptedTempFile(for: doc, pin: pin)
+                            postPinContinuation = {
+                                quickLookItem = QuickLookItem(url: tempURL, title: doc.name)
+                            }
+                        }
+                    case .share(let doc):
+                        let tempURL = try await repo.prepareDecryptedTempFile(for: doc, pin: pin)
+                        postPinContinuation = {
+                            shareItem = ShareSheetItem(url: tempURL)
+                        }
+                    case .edit(let doc):
+                        if doc.isTextNote {
+                            let text = try await repo.readNoteText(for: doc, pin: pin)
+                            postPinContinuation = {
+                                activeNoteText = text
+                                activeNotePin = pin
+                                isEditingNote = true
+                                noteDocToView = doc
+                            }
+                        } else {
+                            if repo.hasLockPin() && !repo.verifyLockPin(pin) {
+                                throw LockCryptoError.incorrectPin
+                            }
+                            if FileManager.default.fileExists(atPath: repo.fileURL(for: doc).path) || !repo.hasLockPin() {
+                                let tempURL = try await repo.prepareDecryptedTempFile(for: doc, pin: pin)
+                                try? FileManager.default.removeItem(at: tempURL)
+                            }
+                            postPinContinuation = {
+                                docToRename = doc
+                            }
+                        }
+                    case .delete(let doc):
+                        if repo.hasLockPin() && !repo.verifyLockPin(pin) {
+                            throw LockCryptoError.incorrectPin
+                        }
+                        if FileManager.default.fileExists(atPath: repo.fileURL(for: doc).path) || !repo.hasLockPin() {
+                            let tempURL = try await repo.prepareDecryptedTempFile(for: doc, pin: pin)
+                            try? FileManager.default.removeItem(at: tempURL)
+                        }
+                        postPinContinuation = {
+                            docToDelete = doc
+                        }
+                    case .lock(let doc):
+                        if repo.hasLockPin() && !repo.verifyLockPin(pin) {
+                            throw LockCryptoError.incorrectPin
+                        }
+                        try await repo.lockDocument(docId: doc.id, pin: pin)
+                        repo.showToast(s.fileLockedToast)
+                        if repo.hasCloudConnection {
+                            Task { await repo.syncWithCloud(silent: true) }
+                        }
+                    case .unlock(let doc):
+                        try await repo.unlockDocument(docId: doc.id, pin: pin)
+                        repo.showToast(s.fileUnlockedToast)
+                        if repo.hasCloudConnection {
+                            Task { await repo.syncWithCloud(silent: true) }
+                        }
+                    }
+                }
+            )
+            .environment(\.layoutDirection, lang.layoutDirection)
         }
         .sheet(item: $quickLookItem) { item in
             QuickLookPreview(item: item)
@@ -133,7 +243,13 @@ struct RootView: View {
     }
 
     private func handleOpenDoc(_ doc: FilingDocument) {
+        if repo.isEffectivelyLocked(doc) {
+            pendingPinAction = .open(doc)
+            return
+        }
         if doc.isTextNote {
+            activeNoteText = nil
+            activeNotePin = nil
             isEditingNote = false
             noteDocToView = doc
             return
@@ -149,20 +265,65 @@ struct RootView: View {
     }
 
     private func handleShareDoc(_ doc: FilingDocument) {
-        let url = repo.fileURL(for: doc)
-        if FileManager.default.fileExists(atPath: url.path) {
-            shareItem = ShareSheetItem(url: url)
+        if repo.isEffectivelyLocked(doc) {
+            pendingPinAction = .share(doc)
+            return
+        }
+        if let shareURL = repo.prepareShareURL(for: doc) {
+            shareItem = ShareSheetItem(url: shareURL)
         } else {
             repo.showToast(s.syncIncomplete)
         }
     }
 
     private func handleEditDoc(_ doc: FilingDocument) {
+        if repo.isEffectivelyLocked(doc) {
+            pendingPinAction = .edit(doc)
+            return
+        }
         if doc.isTextNote {
+            activeNoteText = nil
+            activeNotePin = nil
             isEditingNote = true
             noteDocToView = doc
         } else {
             docToRename = doc
+        }
+    }
+
+    private func handleToggleLock(_ doc: FilingDocument) {
+        if repo.isEffectivelyLocked(doc) {
+            pendingPinAction = .unlock(doc)
+        } else {
+            pendingPinAction = .lock(doc)
+        }
+    }
+
+    private func handleDeleteDoc(_ doc: FilingDocument) {
+        if repo.isEffectivelyLocked(doc) {
+            pendingPinAction = .delete(doc)
+        } else {
+            docToDelete = doc
+        }
+    }
+}
+
+private enum PendingPinAction: Identifiable {
+    case open(FilingDocument)
+    case share(FilingDocument)
+    case edit(FilingDocument)
+    case delete(FilingDocument)
+    case lock(FilingDocument)
+    case unlock(FilingDocument)
+
+    var id: String {
+        switch self {
+        case .open(let d): return "open_\(d.id)"
+        case .share(let d): return "share_\(d.id)"
+        case .edit(let d): return "edit_\(d.id)"
+        case .delete(let d): return "delete_\(d.id)"
+        case .lock(let d): return "lock_\(d.id)"
+        case .unlock(let d): return "unlock_\(d.id)"
         }
     }
 }
